@@ -1,7 +1,7 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { colors } from './ui';
 
-type IconName = 'home' | 'map' | 'dice';
+type IconName = 'home' | 'map' | 'dice' | 'list';
 export function Icon({name, size = 24, active = false}: {name: IconName; size?: number; active?: boolean}) {
   const ink = active ? colors.primary : colors.muted;
   const fill = active ? ink : 'none';
@@ -17,10 +17,15 @@ export function Icon({name, size = 24, active = false}: {name: IconName; size?: 
         fill={fill} stroke={ink} strokeWidth={1.8}/>
       <Circle cx={12} cy={10} r={2.5} fill={detail}/>
     </>}
+    {name === 'list' && <>
+      <Rect x={3.5} y={3} width={17} height={18} rx={3} fill={fill} stroke={ink} strokeWidth={1.8}/>
+      <Path d="M7.5 8h9M7.5 12h9M7.5 16h6" fill="none" stroke={detail} strokeWidth={1.8} strokeLinecap="round"/>
+    </>}
     {name === 'dice' && <>
       <Rect x={3} y={3} width={18} height={18} rx={4} fill={fill} stroke={ink} strokeWidth={1.8}/>
       {[[8,8],[16,8],[12,12],[8,16],[16,16]].map(([x,y]) => <Circle key={x + '-' + y} cx={x} cy={y} r={1.35} fill={detail}/>)}
     </>}
   </Svg>;
 }
+
 

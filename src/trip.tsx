@@ -1,34 +1,21 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import { regions, type Filters } from './catalog';
-import { candidates, draw, filterKey } from './recommend';
+import { createContext, useCallback, useContext, useRef, type ReactNode } from 'react';
+import { regions, type Region } from './catalog';
+import { draw } from './recommend';
 
-function useTripState() {
-  const [filters,setFilters] = useState<Filters>({moods:[]});
-  const [history,setHistory] = useState<Record<string,string[]>>({});
-  const [result,setResult] = useState<ReturnType<typeof draw>>();
-  const [rolling,setRolling] = useState(false);
-  function roll(reset = false) {
-    const key = filterKey(filters);
-    const seen = reset ? [] : history[key] ?? [];
-    const next = draw(candidates(regions,filters),seen);
-    setResult(next);
-    setRolling(next.kind === 'result');
-    if (next.kind === 'result') setHistory(previous => ({...previous,[key]:[...seen,next.region.id]}));
-  }
-  function changeFilters(next: Filters) {
-    setFilters(next);
-    setResult(undefined);
-    setRolling(false);
-  }
-  return {filters,changeFilters,result,roll,rolling,setRolling};
-}
-const TripContext = createContext<ReturnType<typeof useTripState> | null>(null);
+const DrawContext = createContext<(() => Region) | null>(null);
 export function TripProvider({children}: {children: ReactNode}) {
-  const state = useTripState();
-  return <TripContext.Provider value={state}>{children}</TripContext.Provider>;
+  const seen = useRef<string[]>([]);
+  const pick = useCallback(() => {
+    if (seen.current.length === regions.length) seen.current = [];
+    const result = draw(regions,seen.current);
+    if (result.kind !== 'result') throw new Error('등록된 여행지가 없습니다.');
+    seen.current.push(result.region.id);
+    return result.region;
+  },[]);
+  return <DrawContext.Provider value={pick}>{children}</DrawContext.Provider>;
 }
-export function useTrip() {
-  const trip = useContext(TripContext);
-  if (!trip) throw new Error('TripProvider is required');
-  return trip;
+export function useDraw() {
+  const pick = useContext(DrawContext);
+  if (!pick) throw new Error('TripProvider is required');
+  return pick;
 }

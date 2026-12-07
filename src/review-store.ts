@@ -4,6 +4,8 @@ import { createClient, processLock } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 import { checkDraft, localReviews, type Draft, type Review, type Target } from './review-model';
 
+import { destinations, type FeedReview } from './feed';
+
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
 export const supabase = url && key ? createClient(url,key,{
@@ -11,7 +13,7 @@ export const supabase = url && key ? createClient(url,key,{
 }) : null;
 export const isDemo = !supabase;
 const local = localReviews(AsyncStorage);
-const columns = 'id,author_id,rating,body,created_at';
+
 
 if (supabase && Platform.OS !== 'web') {
   const client = supabase;
@@ -23,20 +25,33 @@ if (supabase && Platform.OS !== 'web') {
   });
 }
 
-export async function listReviews(target: Target): Promise<Review[]> {
-  if (!supabase) return local.list(target);
-  const reviews: Review[] = [];
+async function publicReviews(target?: Target): Promise<FeedReview[]> {
+  if (!supabase) throw new Error('공유 후기 연결이 필요합니다.');
+  const reviews: FeedReview[] = [];
   const pageSize = 100;
   for (let offset = 0; ; offset += pageSize) {
-    const {data,error} = await supabase.from('reviews').select(columns)
-      .eq('target_type',target.type).eq('target_id',target.id)
-      .order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset + pageSize - 1);
+    let query = supabase.from('reviews').select('id,author_id,rating,body,created_at,target_type,target_id');
+    if (target) query = query.eq('target_type',target.type).eq('target_id',target.id);
+    const {data,error} = await query.order('created_at',{ascending:false}).order('id',{ascending:false})
+      .range(offset,offset + pageSize - 1);
     if (error) throw error;
-    reviews.push(...data);
+    for (const {target_type,target_id,...review} of data) {
+      reviews.push({...review,target:{type:target_type,id:target_id}});
+    }
     if (data.length < pageSize) return reviews;
   }
 }
 
+export async function listReviews(target: Target): Promise<Review[]> {
+  return supabase ? publicReviews(target) : local.list(target);
+}
+
+export async function listAllReviews(): Promise<FeedReview[]> {
+  if (supabase) return publicReviews();
+  const groups = await Promise.all(destinations.map(async ({target}) =>
+    (await local.list(target)).map(review => ({...review,target}))));
+  return groups.flat().sort((a,b) => b.created_at.localeCompare(a.created_at));
+}
 export async function saveReview(target: Target, author: string, draft: Draft, id?: string) {
   if (!supabase) return local.save(target,draft,id);
   const clean = checkDraft(draft);
@@ -59,3 +74,4 @@ export async function reportReview(id: string, author: string) {
   const {error} = await supabase.from('review_reports').insert({review_id:id,reporter_id:author});
   if (error && error.code !== '23505') throw error;
 }
+

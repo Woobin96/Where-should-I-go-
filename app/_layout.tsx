@@ -6,15 +6,16 @@ import { TripProvider } from '../src/trip';
 import { colors } from '../src/ui';
 
 const tabs = [
-  {title:'Home',hint:'홈, 여행 조건 선택',path:'/',icon:'home'},
+  {title:'Home',hint:'홈',path:'/',icon:'home'},
   {title:'Map',hint:'지역 지도 둘러보기',path:'/map',icon:'map'},
   {title:'R',hint:'주사위로 동네 뽑기',path:'/random',icon:'dice'},
+  {title:'List',hint:'전체 후기 목록',path:'/list',icon:'list'},
 ] as const;
 function Navigation() {
   const path = usePathname();
   const router = useRouter();
   const {from} = useGlobalSearchParams<{from?:string}>();
-  const active = tabs.find(tab => tab.path === path)?.path ?? (from === 'random' ? '/random' : '/map');
+  const active = tabs.find(tab => tab.path === path)?.path ?? (from === 'list' ? '/list' : from === 'random' ? '/random' : '/map');
   return <SafeAreaView edges={['bottom','left','right']} style={style.dock}>
     <View accessibilityRole="tablist" style={style.bar}>
       {tabs.map(tab => {
@@ -32,9 +33,10 @@ function Navigation() {
 export default function Layout() {
   return <TripProvider><View style={style.root}>
     <Stack screenOptions={{headerTintColor:colors.primary,headerStyle:{backgroundColor:colors.paper},headerBackButtonDisplayMode:'minimal'}}>
-      <Stack.Screen name="index" options={{title:'어디가지?'}}/>
+      <Stack.Screen name="index" options={{title:'Home',headerShown:false}}/>
       <Stack.Screen name="map" options={{title:'여행 지도'}}/>
-      <Stack.Screen name="random" options={{title:'동네 뽑기'}}/>
+      <Stack.Screen name="random" options={{title:'R',headerShown:false}}/>
+      <Stack.Screen name="list" options={{title:"전체 후기"}}/>
       <Stack.Screen name="region/[id]" options={{title:'지역 둘러보기'}}/>
       <Stack.Screen name="place/[id]" options={{title:'장소 상세'}}/>
     </Stack>
@@ -51,4 +53,5 @@ const style = StyleSheet.create({
   label:{color:colors.muted,fontSize:13,fontWeight:'500'},
   bold:{color:colors.ink,fontWeight:'800'},
 });
+
 

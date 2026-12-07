@@ -72,3 +72,14 @@ test('별점과 본문 범위를 검증한다', () => {
   for (const rating of [0,6,2.5]) assert.throws(() => checkDraft({rating,body:'후기'}));
   for (const body of ['   ','가'.repeat(1001)]) assert.throws(() => checkDraft({rating:5,body}));
 });
+
+test('목록용 샘플 100개는 고유 ID와 유효한 지역·장소 대상을 갖는다', async () => {
+  const { sampleReviews, destinations } = await import('../src/feed.ts');
+  assert.equal(sampleReviews.length,100);
+  assert.equal(new Set(sampleReviews.map(row => row.id)).size,100);
+  for (const row of sampleReviews) {
+    assert.equal(row.sample,true);
+    assert.ok(destinations.some(item => item.target.type === row.target.type && item.target.id === row.target.id));
+    checkDraft(row);
+  }
+});
