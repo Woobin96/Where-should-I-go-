@@ -1,0 +1,1 @@
+{"expo":{"name":"어디가지?","slug":"eodigaji","scheme":"eodigaji","plugins":["expo-router"],"userInterfaceStyle":"light","ios":{"bundleIdentifier":"kr.eodigaji.app"},"android":{"package":"kr.eodigaji.app"},"web":{"bundler":"metro"}}}
