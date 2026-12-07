@@ -14,6 +14,7 @@ const assert = require('node:assert/strict');
     const heading = name => page.getByRole('heading',{name,exact:true});
     const tab = name => page.getByRole('tab',{name,exact:true});
     await visible(tab('Home'));
+    await visible(page.getByText('개발중입니다.',{exact:true}));
     assert.equal(await page.getByRole('button').count(),0);
     await tab('R').click();
     await visible(button('주사위 던지기'));
@@ -68,9 +69,10 @@ const assert = require('node:assert/strict');
     await button('삭제 확인').click();
     await visible(page.getByText('아직 방문 후기가 없어요',{exact:true}).filter({visible:true}));
     assert.deepEqual(errors,[]);
-    console.log('320px web E2E passed: blank home, dice-only draw, map, sample feed, saved review feed and CRUD');
+    console.log('320px web E2E passed: home notice, dice-only draw, map, sample feed, saved review feed and CRUD');
   } finally { await browser.close(); }
 })().catch(error => {console.error(error);process.exitCode=1;});
+
 
 
 
