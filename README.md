@@ -24,6 +24,15 @@ npm run web
 
 [Android APK 빌드 목록](https://github.com/Woobin96/Where-should-I-go-/actions/workflows/android-apk.yml)에서 성공한 실행을 열고 **Artifacts → eodigaji-android**를 다운로드합니다. GitHub 로그인 후 ZIP을 풀어 나온 **eodigaji.apk**를 폰으로 옮겨 설치합니다. 다운로드 보관 기간은 30일입니다. 최신 코드로 다시 만들 때는 **Run workflow → main**을 선택합니다. Expo 템플릿의 테스트 서명으로 빌드하며 앱에 JavaScript가 포함됩니다.
 
+### Windows에서 내 iPhone에 설치
+
+1. GitHub에 로그인하고 [iPhone IPA 빌드](https://github.com/Woobin96/Where-should-I-go-/actions/workflows/ios-ipa.yml)에서 성공한 실행을 엽니다. **Artifacts → eodigaji-iphone**을 다운로드하고 ZIP을 한 번 풀어 `eodigaji.ipa`를 꺼냅니다.
+2. PC에 [Sideloadly](https://sideloadly.io/)를 설치합니다. 공식 사이트의 Windows용 iTunes·iCloud 설치 안내도 확인합니다.
+3. iPhone을 USB로 연결하고 **이 컴퓨터를 신뢰**합니다. Sideloadly에서 iPhone을 선택하고 IPA를 끌어놓은 뒤 본인 Apple 계정을 입력하고 **Start**를 누릅니다.
+4. 첫 실행 시 신뢰 안내가 뜨면 iPhone의 **설정 → 일반 → VPN 및 기기 관리**에서 본인 개발자 계정을 신뢰합니다. 개발자 모드를 요구하면 **설정 → 개인정보 보호 및 보안 → 개발자 모드**를 켜고 재시동합니다.
+
+IPA는 설치할 때 본인 계정으로 서명합니다. 무료 계정의 서명은 7일간 유효하며 계속 사용하려면 같은 계정으로 갱신합니다. GitHub 빌드에는 Apple 계정이나 인증서를 입력할 필요가 없습니다.
+
 ## 추천과 장소 데이터
 
 - 앱을 열면 지도 핀과 주사위를 결합한 브랜드 아이콘이 약 1.5초 동안 표시됩니다. Home에는 “개발중입니다.” 문구가 표시됩니다. 하단 R의 주사위를 누르면 짧은 애니메이션 뒤 지역과 동네가 나옵니다. 다섯 곳을 모두 확인하면 다음 뽑기에서 목록이 새로 시작됩니다.
