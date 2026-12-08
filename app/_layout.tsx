@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Stack, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '../src/icons';
 import { TripProvider } from '../src/trip';
@@ -31,7 +32,13 @@ function Navigation() {
   </SafeAreaView>;
 }
 export default function Layout() {
+  const [starting,setStarting] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setStarting(false),1500);
+    return () => clearTimeout(timer);
+  },[]);
   return <TripProvider><View style={style.root}>
+    <View style={style.root} aria-hidden={starting} importantForAccessibility={starting ? 'no-hide-descendants' : 'auto'}>
     <Stack screenOptions={{headerTintColor:colors.primary,headerStyle:{backgroundColor:colors.paper},headerBackButtonDisplayMode:'minimal'}}>
       <Stack.Screen name="index" options={{title:'Home',headerShown:false}}/>
       <Stack.Screen name="map" options={{title:'여행 지도'}}/>
@@ -41,10 +48,17 @@ export default function Layout() {
       <Stack.Screen name="place/[id]" options={{title:'장소 상세'}}/>
     </Stack>
     <Navigation/>
+    </View>
+    {starting && <View style={style.splash} testID="launch-screen" accessibilityViewIsModal>
+      <Image source={require('../assets/mark.png')} style={{width:128,height:128}} accessible={false}/>
+      <Text style={style.brand}>어디가지?</Text>
+    </View>}
   </View></TripProvider>;
 }
 const style = StyleSheet.create({
   root:{flex:1,backgroundColor:colors.paper},
+  splash:{position:'absolute',left:0,right:0,top:0,bottom:0,backgroundColor:colors.ink,alignItems:'center',justifyContent:'center',gap:4},
+  brand:{fontSize:26,fontWeight:'800',color:colors.paper},
   dock:{backgroundColor:colors.paper,paddingHorizontal:14,paddingTop:4,paddingBottom:6},
   bar:{alignSelf:'center',width:'100%',maxWidth:560,flexDirection:'row',borderRadius:32,backgroundColor:'#E9E6DE',padding:5},
   tab:{flex:1,minHeight:55,alignItems:'center',justifyContent:'center',gap:3},
@@ -53,5 +67,7 @@ const style = StyleSheet.create({
   label:{color:colors.muted,fontSize:13,fontWeight:'500'},
   bold:{color:colors.ink,fontWeight:'800'},
 });
+
+
 
 

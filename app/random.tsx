@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { type Region } from '../src/catalog';
 import { Icon } from '../src/icons';
@@ -33,6 +33,7 @@ export default function RandomScreen() {
   const rotate = progress.interpolate({inputRange:[0,1],outputRange:['-12deg','348deg']});
   const translateY = progress.interpolate({inputRange:[0,0.45,1],outputRange:[0,-19,0]});
   return <ScrollView style={styles.page} contentContainerStyle={styles.center}>
+    <Text accessibilityRole="header" style={[s.label,{textAlign:"center"}]}>주사위를 굴려 여행지를 뽑으세요</Text>
     <Pressable accessibilityRole="button" accessibilityLabel="주사위 던지기" accessibilityHint="무작위 여행지를 뽑습니다"
       disabled={rolling} accessibilityState={{disabled:rolling}} onPress={() => setRolling(true)} style={styles.die}>
       <Animated.View style={{transform:[{translateY},{rotate}]}}><Icon name="dice" active size={98}/></Animated.View>
@@ -48,3 +49,4 @@ const styles = StyleSheet.create({
   center:{flexGrow:1,alignItems:'center',justifyContent:'center',padding:24,gap:20},
   die:{padding:12},result:{alignItems:'center'},
 });
+

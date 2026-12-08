@@ -8,16 +8,27 @@ const assert = require('node:assert/strict');
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => {
+      window.launchTiming = {};
+      new MutationObserver(() => {
+        const timing = window.launchTiming;
+        if (document.querySelector('[data-testid="launch-screen"]')) timing.start ??= performance.now();
+        else if (timing.start) timing.end ??= performance.now();
+      }).observe(document,{childList:true,subtree:true});
+    });
     await page.goto(process.env.EODIGAJI_WEB_URL || 'http://127.0.0.1:8093/',{timeout:90000});
     const button = name => page.getByRole('button',{name,exact:true});
     const visible = locator => locator.waitFor({state:'visible',timeout:30000});
     const heading = name => page.getByRole('heading',{name,exact:true});
     const tab = name => page.getByRole('tab',{name,exact:true});
     await visible(tab('Home'));
+    const duration = await page.evaluate(() => window.launchTiming.end - window.launchTiming.start);
+    assert.ok(duration >= 1300 && duration < 4000, 'startup duration: ' + duration);
     await visible(page.getByText('개발중입니다.',{exact:true}));
     assert.equal(await page.getByRole('button').count(),0);
     await tab('R').click();
     await visible(button('주사위 던지기'));
+    await visible(heading('주사위를 굴려 여행지를 뽑으세요'));
     assert.equal(await page.getByRole('button').count(),1);
     const seen = new Set();
     for (let i = 0; i < 5; i++) {
@@ -35,6 +46,14 @@ const assert = require('node:assert/strict');
     await firstSample.click();
     assert.equal(await tab('List').getAttribute('aria-selected'),'true');
     await tab('Map').click();
+    const atlas = page.locator('.travel-atlas');
+    await visible(button('지도 확대'));
+    await page.waitForFunction(() => Number(document.querySelector('.travel-atlas')?.dataset.zoom)>0);
+    const overview = Number(await atlas.getAttribute('data-zoom'));
+    await button('지도 확대').click();
+    await page.waitForFunction(z => Number(document.querySelector('.travel-atlas').dataset.zoom)>z,overview);
+    await button('전국 보기').click();
+    await page.waitForFunction(z => Number(document.querySelector('.travel-atlas').dataset.zoom)===z,overview);
     await button('강릉 지도 핀').click();
     await button('동네 코스 보기').click();
     await visible(heading('지역 방문 후기'));
@@ -72,6 +91,7 @@ const assert = require('node:assert/strict');
     console.log('320px web E2E passed: home notice, dice-only draw, map, sample feed, saved review feed and CRUD');
   } finally { await browser.close(); }
 })().catch(error => {console.error(error);process.exitCode=1;});
+
 
 
 
