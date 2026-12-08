@@ -33,7 +33,7 @@ export default function RandomScreen() {
   const rotate = progress.interpolate({inputRange:[0,1],outputRange:['-12deg','348deg']});
   const translateY = progress.interpolate({inputRange:[0,0.45,1],outputRange:[0,-19,0]});
   return <SafeAreaView style={styles.page} edges={['top','left','right']}><ScrollView contentContainerStyle={styles.center}>
-    <Text accessibilityRole="header" style={styles.title}>주사위를 굴려 여행지를 뽑으세요</Text>
+    <Text accessibilityRole="header" accessibilityLabel="주사위를 굴려 여행지를 뽑으세요" style={styles.title}>{'주사위를 굴려\n여행지를 뽑으세요'}</Text>
     <Pressable accessibilityRole="button" accessibilityLabel="주사위 던지기" accessibilityHint="무작위 여행지를 뽑습니다"
       disabled={rolling} accessibilityState={{disabled:rolling}} onPress={() => setRolling(true)} style={styles.die}>
       <View style={styles.orbit} accessible={false}/>

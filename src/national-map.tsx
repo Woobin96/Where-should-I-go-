@@ -8,6 +8,7 @@ import 'leaflet/dist/leaflet.css';
 import './national-map.css';
 import provinces from '../assets/map/provinces.json';
 import districts from '../assets/map/districts.json';
+import courses from '../assets/map/courses.json';
 
 const coursePins = [
   {id:'wonju',name:'원주',lat:37.350,lng:127.949},
@@ -22,7 +23,7 @@ const referencePoints: [string,number,number][] = [
   ['백령도',37.97,124.66],['마라도',33.12,126.27],
 ];
 const country: [Leaflet.LatLngTuple,Leaflet.LatLngTuple] = [[33.08,124.55],[38.66,132.00]];
-const maxZoom = 13;
+const maxZoom = 16;
 export default function NationalMap({selectedId,province,onSelect,onProvince}:{
   selectedId:string; province:string; onSelect:(id:string)=>Promise<void>; onProvince:(name:string)=>Promise<void>; dom?:DOMProps;
 }) {
@@ -100,13 +101,30 @@ export default function NationalMap({selectedId,province,onSelect,onProvince}:{
       if (!showDistricts && map.hasLayer(detailLayer)) map.removeLayer(detailLayer);
       provinceLayer.bringToBack();
     }
+    const courseLayer = L.layerGroup().addTo(map);
     focus.current = () => {
       const {selectedId,province} = latest.current;
-      const bounds = districtBounds.get(selectedId) ?? provinceBounds.get(province);
+      let bounds = districtBounds.get(selectedId) ?? provinceBounds.get(province);
+      courseLayer.clearLayers();
+      const course = courses.find(item => item.id === selectedId);
+      const hasEditorialPin = coursePins.some(pin => course?.name === pin.name + '시');
+      if (course && !hasEditorialPin) {
+        const points:Leaflet.LatLngTuple[] = course.stops.map(stop => [stop.lat,stop.lng]);
+        L.polyline(points,{color:'#534B52',dashArray:'4 6',weight:3,interactive:false}).addTo(courseLayer);
+        course.stops.forEach((stop,index) => {
+          const title = (index + 1) + '. ' + stop.name;
+          const caption = document.createElement('span');
+          caption.textContent = title;
+          L.marker(points[index],{title,alt:title,icon:L.divIcon({
+            className:'course-number',html:String(index+1),iconSize:[24,24],iconAnchor:[12,12],
+          })}).bindTooltip(caption).addTo(courseLayer);
+        });
+        bounds = L.latLngBounds(points).pad(0.3);
+      }
       detailLayer.setStyle(feature => feature?.properties.id === selectedId
         ? {color:'#2D232E',weight:3,fillColor:'#A89CA7',fillOpacity:1}
         : {color:'#A29A90',weight:1,fillColor:'#E6E2D5',fillOpacity:1});
-      map.fitBounds(bounds ?? country,{padding:[12,12],maxZoom:12,animate:false});
+      map.fitBounds(bounds ?? country,{padding:[12,12],maxZoom:course && !hasEditorialPin ? 16 : 12,animate:false});
       update();
     };
     measure(true);

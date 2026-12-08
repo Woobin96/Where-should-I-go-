@@ -70,6 +70,7 @@ const assert = require('node:assert/strict');
     await tapArea('[data-province="제주"]');
     await visible(heading('제주 시군구'));
     await tapArea('[data-district="제주-제주시"]');
+    await visible(page.getByAltText('1. 김만덕기념관').or(page.getByTitle('1. 김만덕기념관')).first());
     await button('동네 코스 보기').click();
     await visible(heading('김만덕기념관 주변'));
     await visible(button('김만덕기념관 지도에서 보기'));

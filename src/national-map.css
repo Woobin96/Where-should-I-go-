@@ -13,4 +13,5 @@
 .atlas-label { padding:1px; border:0; background:transparent; color:#514B4E; box-shadow:none; font:600 10px system-ui,sans-serif; text-shadow:0 1px 1px white; }
 .atlas-label:before { display:none; }
 .boundary-label { padding:4px 8px; color:#2D232E; }
+.course-number { display:grid; place-items:center; box-sizing:border-box; border:2px solid #F1F0EA; border-radius:50%; background:#2D232E; color:#FFF; font:bold 13px system-ui,sans-serif; }
 .atlas-credit { pointer-events:none; position:absolute; z-index:700; bottom:0; right:0; padding:2px 5px; background:#F1F0EAEF; font-size:9px; }
