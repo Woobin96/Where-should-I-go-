@@ -52,7 +52,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$plist")" = iPhoneOS
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = kr.eodigaji.app
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
-          xcrun lipo -verify_arch arm64 "$app/$executable"
+          xcrun lipo "$app/$executable" -verify_arch arm64
           test -s "$app/main.jsbundle"
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$plist"
           mkdir -p "$RUNNER_TEMP/package/Payload"
