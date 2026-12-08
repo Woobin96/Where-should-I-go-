@@ -12,7 +12,8 @@ const assert = require('node:assert/strict');
       window.launchTiming = {};
       new MutationObserver(() => {
         const timing = window.launchTiming;
-        if (document.querySelector('[data-testid="launch-screen"]')) timing.start ??= performance.now();
+        const launch = document.querySelector('[data-testid="launch-screen"]');
+        if (launch) {timing.start ??= performance.now(); timing.copy = launch.textContent;}
         else if (timing.start) timing.end ??= performance.now();
       }).observe(document,{childList:true,subtree:true});
     });
@@ -24,6 +25,7 @@ const assert = require('node:assert/strict');
     await visible(tab('Home'));
     const duration = await page.evaluate(() => window.launchTiming.end - window.launchTiming.start);
     assert.ok(duration >= 1300 && duration < 4000, 'startup duration: ' + duration);
+    assert.equal(await page.evaluate(() => window.launchTiming.copy),'');
     await visible(page.getByText('개발중입니다.',{exact:true}));
     assert.equal(await page.getByRole('button').count(),0);
     await tab('R').click();
@@ -54,6 +56,30 @@ const assert = require('node:assert/strict');
     await page.waitForFunction(z => Number(document.querySelector('.travel-atlas').dataset.zoom)>z,overview);
     await button('전국 보기').click();
     await page.waitForFunction(z => Number(document.querySelector('.travel-atlas').dataset.zoom)===z,overview);
+    async function tapArea(selector) {
+      const shape = page.locator(selector);
+      const point = await shape.evaluate(path => {
+        const box = path.getBoundingClientRect();
+        for (let y = Math.max(0,box.top + 1); y < Math.min(innerHeight,box.bottom); y += 2)
+          for (let x = Math.max(0,box.left + 1); x < Math.min(innerWidth,box.right); x += 2)
+            if (document.elementFromPoint(x,y) === path) return {x,y};
+      });
+      assert.ok(point, selector + ' has a tappable area');
+      await page.touchscreen.tap(point.x,point.y);
+    }
+    await tapArea('[data-province="제주"]');
+    await visible(heading('제주 시군구'));
+    await tapArea('[data-district="제주-제주시"]');
+    await button('동네 코스 보기').click();
+    await visible(heading('김만덕기념관 주변'));
+    await visible(button('김만덕기념관 지도에서 보기'));
+    await page.goBack();
+    await button('전국 보기').click();
+    await button('지역 목록에서 선택').click();
+    await button('서울').click();
+    await button('종로구').click();
+    await visible(heading('박노수미술관 주변'));
+    await button('전국 보기').click();
     await button('강릉 지도 핀').click();
     await button('동네 코스 보기').click();
     await visible(heading('지역 방문 후기'));

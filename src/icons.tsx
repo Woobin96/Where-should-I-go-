@@ -2,8 +2,8 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { colors } from './ui';
 
 type IconName = 'home' | 'map' | 'dice' | 'list';
-export function Icon({name, size = 24, active = false}: {name: IconName; size?: number; active?: boolean}) {
-  const ink = active ? colors.primary : colors.muted;
+export function Icon({name, size = 24, active = false, inverse = false}: {name: IconName; size?: number; active?: boolean; inverse?:boolean}) {
+  const ink = inverse ? colors.pale : active ? colors.primary : colors.muted;
   const fill = active ? ink : 'none';
   const detail = active ? colors.paper : ink;
   return <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>

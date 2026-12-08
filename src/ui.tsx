@@ -4,8 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Region } from './catalog';
 
 export const colors = {paper:'#F1F0EA', ink:'#2D232E', primary:'#2D232E', muted:'#534B52', line:'#AAA39E', pale:'#E0DDCF', charcoal:'#474448'};
-export function Page({children}: {children: ReactNode}) {
-  return <SafeAreaView edges={['left', 'right']} style={s.safe}>
+export function Page({children,top = false}: {children: ReactNode; top?:boolean}) {
+  return <SafeAreaView edges={top ? ['top','left','right'] : ['left','right']} style={s.safe}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.scroll}>
       <View style={s.page}>{children}</View>
     </ScrollView>
@@ -69,12 +69,12 @@ export const s = StyleSheet.create({
   page:{width:'100%',maxWidth:640,alignSelf:'center',gap:20},
   group:{gap:9},
   row:{flexDirection:'row',flexWrap:'wrap',gap:8},
-  heading:{fontSize:39,fontWeight:'900',color:colors.ink},
+  heading:{fontSize:38,fontWeight:'900',letterSpacing:-1.8,color:colors.ink},
   label:{fontSize:20,fontWeight:'800',color:colors.ink},
   copy:{fontSize:16,lineHeight:25,color:colors.muted},
   eyebrow:{color:colors.primary,fontWeight:'800',fontSize:14},
-  card:{gap:9,padding:16,borderRadius:19,backgroundColor:'#FAF9F5',borderWidth:1,borderColor:colors.line},
-  button:{minHeight:50,paddingVertical:12,paddingHorizontal:15,borderRadius:14,backgroundColor:colors.primary,alignItems:'center',justifyContent:'center'},
+  card:{gap:12,padding:19,borderTopLeftRadius:4,borderTopRightRadius:25,borderBottomLeftRadius:18,borderBottomRightRadius:18,backgroundColor:'#FCFBF6',borderTopWidth:2,borderColor:colors.ink},
+  button:{minHeight:50,paddingVertical:12,paddingHorizontal:15,borderRadius:25,backgroundColor:colors.primary,alignItems:'center',justifyContent:'center'},
   quiet:{backgroundColor:colors.pale},
   buttonText:{fontSize:17,fontWeight:'800',color:'#fff',textAlign:'center'},
   quietText:{color:colors.primary},

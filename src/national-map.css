@@ -1,12 +1,13 @@
 .travel-atlas { position:absolute; inset:0; overflow:hidden; background:#DDE5E5; color:#2D232E; font:14px system-ui,sans-serif; }
 .atlas-canvas { position:absolute; inset:0; background:#DDE5E5; }
-.atlas-controls { position:absolute; z-index:800; top:10px; left:10px; display:flex; flex-direction:column; gap:3px; }
+.atlas-controls { position:absolute; z-index:800; top:12px; left:12px; display:flex; flex-direction:column; gap:4px; }
 .atlas-controls button { min-width:44px; min-height:44px; border:1px solid #C7C0B6; border-radius:12px; color:#2D232E; background:#FAF9F5; font:bold 22px system-ui,sans-serif; cursor:pointer; }
 .atlas-controls button:disabled { color:#948E92; }
-.atlas-controls .atlas-reset { font-size:12px; padding:4px; }
+.atlas-controls .atlas-reset { font-size:12px; padding:4px; color:#F1F0EA; background:#2D232E; border-color:#2D232E; }
 .atlas-marker { pointer-events:none; }
 .course-pin { pointer-events:auto; position:absolute; left:-5px; top:0; transform:translateY(-50%); border:1px solid #756A72; border-radius:1em; padding:3px 7px; background:#FAF9F5; color:#2D232E; white-space:nowrap; font:bold 12px system-ui,sans-serif; cursor:pointer; }
 .course-pin.west { left:auto; right:-4px; }
+.course-pin { min-height:25px; box-shadow:0 2px 5px #2D232E26; }
 .course-pin[aria-pressed=true] { background:#2D232E; color:white; }
 .course-pin:focus-visible,.atlas-controls button:focus-visible { outline:3px solid #7B5291; outline-offset:2px; }
 .atlas-label { padding:1px; border:0; background:transparent; color:#514B4E; box-shadow:none; font:600 10px system-ui,sans-serif; text-shadow:0 1px 1px white; }

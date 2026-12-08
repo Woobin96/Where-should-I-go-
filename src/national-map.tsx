@@ -22,33 +22,45 @@ const referencePoints: [string,number,number][] = [
   ['백령도',37.97,124.66],['마라도',33.12,126.27],
 ];
 const country: [Leaflet.LatLngTuple,Leaflet.LatLngTuple] = [[33.08,124.55],[38.66,132.00]];
-const maxZoom = 10;
-export default function NationalMap({selectedId,onSelect}:{
-  selectedId:string; onSelect:(id:string)=>Promise<void>; dom?:DOMProps;
+const maxZoom = 13;
+export default function NationalMap({selectedId,province,onSelect,onProvince}:{
+  selectedId:string; province:string; onSelect:(id:string)=>Promise<void>; onProvince:(name:string)=>Promise<void>; dom?:DOMProps;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Leaflet.Map | null>(null);
   const buttons = useRef(new Map<string,HTMLButtonElement>());
-  const latest = useRef({selectedId,onSelect});
-  latest.current = {selectedId,onSelect};
+  const latest = useRef({selectedId,province,onSelect,onProvince});
+  latest.current = {selectedId,province,onSelect,onProvince};
+  const focus = useRef<() => void>(() => {});
   const [zoom,setZoom] = useState(0);
   const [minZoom,setMinZoom] = useState(0);
   useEffect(() => {
     if (!container.current) return;
     const L:typeof Leaflet = require('leaflet');
-    const map = L.map(container.current,{zoomControl:false,attributionControl:false,preferCanvas:true,
+    const map = L.map(container.current,{zoomControl:false,attributionControl:false,
       maxBounds:[[31,121],[41,135]],maxBoundsViscosity:1,maxZoom,zoomSnap:0.25,zoomDelta:1});
     map.fitBounds(country,{padding:[12,12],animate:false});
     mapRef.current = map;
+    const provinceBounds = new Map<string,Leaflet.LatLngBounds>();
+    const districtBounds = new Map<string,Leaflet.LatLngBounds>();
     const provinceLayer = L.geoJSON(provinces as FeatureCollection,{
-      onEachFeature(feature,layer) { layer.bindTooltip(String(feature.properties.name),{sticky:true}); layer.on('click',() => layer.openTooltip()); },
+      onEachFeature(feature,layer) {
+        const name = String(feature.properties.name);
+        provinceBounds.set(name,(layer as Leaflet.Polygon).getBounds());
+        layer.bindTooltip(name,{sticky:true});
+        layer.on('click',() => {void latest.current.onProvince(name);});
+        layer.on('add',() => (layer as Leaflet.Path).getElement()?.setAttribute('data-province',name));
+      },
       style:{stroke:true,color:'#928A82',weight:1,fillColor:'#E0DDCF',fillOpacity:1},
     }).addTo(map);
     const detailLayer = L.geoJSON(districts as FeatureCollection,{
       style:{color:'#A29A90',weight:1,fillColor:'#E6E2D5',fillOpacity:1},
       onEachFeature(feature,layer) {
+        const id = String(feature.properties.id);
+        districtBounds.set(id,(layer as Leaflet.Polygon).getBounds());
         layer.bindTooltip(String(feature.properties.name),{direction:'center',className:'boundary-label',sticky:true});
-        layer.on('click',() => layer.openTooltip());
+        layer.on('click',() => {void latest.current.onSelect(id);});
+        layer.on('add',() => (layer as Leaflet.Path).getElement()?.setAttribute('data-district',id));
       },
     });
     for (const [name,lat,lng] of referencePoints) {
@@ -62,10 +74,11 @@ export default function NationalMap({selectedId,onSelect}:{
       button.className='course-pin' + (pin.id==='gunsan'?' west':'');
       button.textContent=pin.name;
       button.setAttribute('aria-label',pin.name+' 지도 핀');
-      button.setAttribute('aria-pressed',String(latest.current.selectedId === pin.id));
+      const id = districts.features.find(f => f.properties.name === pin.name + '시')!.properties.id;
+      button.setAttribute('aria-pressed',String(latest.current.selectedId === id));
       L.DomEvent.disableClickPropagation(button);
-      button.onclick=() => {void latest.current.onSelect(pin.id);};
-      buttons.current.set(pin.id,button);
+      button.onclick=() => {void latest.current.onSelect(id);};
+      buttons.current.set(id,button);
       L.marker([pin.lat,pin.lng],{keyboard:false,interactive:false,icon:L.divIcon({
         html:button,className:'atlas-marker',iconSize:[0,0],iconAnchor:[0,0],
       })}).addTo(map);
@@ -82,10 +95,20 @@ export default function NationalMap({selectedId,onSelect}:{
     function update() {
       const z=map.getZoom();
       setZoom(z);
-      if (z>=8 && !map.hasLayer(detailLayer)) detailLayer.addTo(map);
-      if (z<8 && map.hasLayer(detailLayer)) map.removeLayer(detailLayer);
+      const showDistricts = z>=8 || Boolean(latest.current.province);
+      if (showDistricts && !map.hasLayer(detailLayer)) detailLayer.addTo(map);
+      if (!showDistricts && map.hasLayer(detailLayer)) map.removeLayer(detailLayer);
       provinceLayer.bringToBack();
     }
+    focus.current = () => {
+      const {selectedId,province} = latest.current;
+      const bounds = districtBounds.get(selectedId) ?? provinceBounds.get(province);
+      detailLayer.setStyle(feature => feature?.properties.id === selectedId
+        ? {color:'#2D232E',weight:3,fillColor:'#A89CA7',fillOpacity:1}
+        : {color:'#A29A90',weight:1,fillColor:'#E6E2D5',fillOpacity:1});
+      map.fitBounds(bounds ?? country,{padding:[12,12],maxZoom:12,animate:false});
+      update();
+    };
     measure(true);
     update();
     map.on('zoomend',update);
@@ -100,13 +123,17 @@ export default function NationalMap({selectedId,onSelect}:{
   },[]);
   useEffect(() => {
     for(const [id,button] of buttons.current) button.setAttribute('aria-pressed',String(id===selectedId));
-  },[selectedId]);
+    focus.current();
+  },[selectedId,province]);
   return <div className="travel-atlas" data-zoom={zoom}>
     <div ref={container} className="atlas-canvas" role="region" aria-label="대한민국 전국 여행 지도"/>
     <div className="atlas-controls">
       <button aria-label="지도 확대" disabled={zoom>=maxZoom} onClick={()=>mapRef.current?.zoomIn()}>＋</button>
       <button aria-label="지도 축소" disabled={zoom<=minZoom} onClick={()=>mapRef.current?.zoomOut()}>−</button>
-      <button className="atlas-reset" onClick={()=>mapRef.current?.fitBounds(country,{padding:[12,12]})}>전국 보기</button>
+      <button className="atlas-reset" onClick={()=>{
+        mapRef.current?.fitBounds(country,{padding:[12,12],animate:false});
+        void latest.current.onProvince('');
+      }}>전국 보기</button>
     </div>
     <div className="atlas-credit">경계 · geoBoundaries · citypopulation.de (CC BY 3.0) · Natural Earth</div>
   </div>;

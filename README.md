@@ -22,9 +22,9 @@ npm run web
 
 ### Android APK 받기
 
-[Android APK 빌드 목록](https://github.com/Woobin96/Where-should-I-go-/actions/workflows/android-apk.yml)에서 성공한 실행을 열고 **Artifacts → eodigaji-android**를 다운로드합니다. GitHub 로그인 후 ZIP을 풀어 나온 **eodigaji.apk**를 폰으로 옮겨 설치합니다. 다운로드 보관 기간은 30일입니다. 최신 코드로 다시 만들 때는 **Run workflow → main**을 선택합니다. Expo 템플릿의 테스트 서명으로 빌드하며 앱에 JavaScript가 포함됩니다.
+[Android APK 빌드 목록](https://github.com/Woobin96/Where-should-I-go-/actions/workflows/android-apk.yml)에서 성공한 실행을 열고 **Artifacts → eodigaji.apk**를 다운로드합니다. GitHub 로그인 후 받은 APK를 Android 폰에서 열어 설치합니다. 다운로드 보관 기간은 30일입니다. 최신 코드로 다시 만들 때는 **Run workflow → main**을 선택합니다. Expo 템플릿의 테스트 서명으로 빌드하며 앱에 JavaScript가 포함됩니다.
 
-### Windows에서 내 iPhone에 설치
+### Windows에서 내 iPhone에 설치 (수동 빌드)
 
 1. GitHub에 로그인하고 [iPhone IPA 빌드](https://github.com/Woobin96/Where-should-I-go-/actions/workflows/ios-ipa.yml)에서 성공한 실행을 엽니다. **Artifacts → eodigaji-iphone**을 다운로드하고 ZIP을 한 번 풀어 `eodigaji.ipa`를 꺼냅니다.
 2. PC에 [Sideloadly](https://sideloadly.io/)를 설치합니다. 공식 사이트의 Windows용 iTunes·iCloud 설치 안내도 확인합니다.
@@ -35,10 +35,12 @@ IPA는 설치할 때 본인 계정으로 서명합니다. 무료 계정의 서�
 
 ## 추천과 장소 데이터
 
-- 앱을 열면 지도 핀과 주사위를 결합한 브랜드 아이콘이 약 1.5초 동안 표시됩니다. Home에는 “개발중입니다.” 문구가 표시됩니다. 하단 R의 주사위를 누르면 짧은 애니메이션 뒤 지역과 동네가 나옵니다. 다섯 곳을 모두 확인하면 다음 뽑기에서 목록이 새로 시작됩니다.
+- 앱을 열면 지도 핀과 주사위를 결합한 브랜드 아이콘이 약 1.5초 동안 한 번 부드럽게 커졌다 돌아옵니다. 동작 줄이기 설정에서는 정지 아이콘을 표시합니다. Home에는 “개발중입니다.” 문구가 표시됩니다. 하단 R의 주사위를 누르면 짧은 애니메이션 뒤 지역과 동네가 나옵니다. 다섯 곳을 모두 확인하면 다음 뽑기에서 목록이 새로 시작됩니다.
 - List는 지역·장소 후기를 모아 FlashList로 보여줍니다. 데모에서는 이 기기에 작성한 후기가 먼저 나오고 샘플 100개가 이어집니다. 공유 모드에서는 Supabase의 공개 후기를 최신순으로 보여줍니다.
 - 각 장소의 공개 관광 자료는 [장소 데이터](src/catalog.ts)와 장소 화면에서 확인할 수 있습니다. 카페 거리나 시장 구역처럼 개별 매장이 아닌 항목은 화면에 해당 범위를 표시합니다. 주소는 확보한 항목에 표시하고, 나머지는 장소명으로 지도에서 검색합니다. 영업시간·주차는 방문 전 확인으로 안내합니다.
-- 지도 버튼은 네이버 지도 검색 링크를 엽니다. 코스는 가까운 권역 단위로 구성했습니다. 전국 지도는 시도·시군구 경계를 앱에 담아 오프라인에서도 동작합니다. 핀치, 마우스 휠 또는 ＋/− 버튼으로 확대·축소하고 드래그로 이동합니다. 확대하면 시군구 경계가 보이며 구역을 누르면 이름을 확인할 수 있습니다. [지도 출처와 기준 연도](assets/map/SOURCES.md) 첨부 팔레트의 다섯 색을 공통 UI와 일러스트에 반영했습니다.
+- 지도 버튼은 네이버 지도 검색 링크를 엽니다. 코스는 가까운 권역 단위로 구성했습니다. 전국 지도는 시도·시군구 경계를 앱에 담아 오프라인에서도 동작합니다. 핀치, 마우스 휠 또는 ＋/− 버튼으로 확대·축소하고 드래그로 이동합니다. 시도를 누르면 확대되며 시군구 구역을 누르면 해당 동네 코스가 열립니다. 목록에서도 17개 시도와 228개 시군구를 선택할 수 있습니다. 코스에는 장소 2~3곳과 각 장소의 주소·외부 지도 링크가 포함됩니다. [지도 출처와 기준 연도](assets/map/SOURCES.md) 첨부 팔레트의 다섯 색을 공통 UI와 일러스트에 반영했습니다.
+
+Home 표지 사진은 Werwty의 [Gyeongju.jpg](https://commons.wikimedia.org/wiki/File:Gyeongju.jpg)를 축소하고 화면 비율에 맞게 자른 이미지입니다. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)으로 이용합니다.
 
 ## 데모 후기와 공유 후기
 
@@ -90,5 +92,3 @@ npm run web -- --localhost --port 8093
 - iOS·Android 실기기에서 Expo Go 실행, 지도 앱 전환, 앱 종료 후 네이티브 저장소 복구, 시스템 글자 확대와 VoiceOver·TalkBack 동작.
 - 실제 Supabase 프로젝트의 인증 메일 수신, 로그인 세션 및 기기 간 후기 공유. DB 권한 테스트에서는 로컬에서 Supabase 역할과 사용자 ID를 재현했습니다.
 - 현재 Expo SDK 58의 `npm audit`에 Expo Fingerprint 의존성 계열 중간 등급 항목 3개가 남습니다. npm이 제안하는 자동 변경은 Expo의 메이저 버전 변경입니다.
-
-
