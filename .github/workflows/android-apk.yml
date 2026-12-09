@@ -45,9 +45,19 @@ jobs:
           path: eodigaji.apk
           if-no-files-found: error
           retention-days: 30
+  map-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v8
+        with:
+          name: eodigaji.apk
       - name: Test offline map and drawer on Android
         timeout-minutes: 14
         run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           sudo chmod 666 /dev/kvm
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64" >/dev/null
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n map-test -k "system-images;android-35;google_apis;x86_64" --force >/dev/null
@@ -59,4 +69,9 @@ jobs:
           adb shell input keyevent 82
           adb install eodigaji.apk
           python3 tests/android-map.py
+      - name: Diagnose Android test failure
+        if: failure()
+        run: |
+          tail -40 /tmp/map-emulator.log || true
+          "$ANDROID_HOME/platform-tools/adb" logcat -d -s ReactNativeJS chromium AndroidRuntime | tail -90 || true
 
