@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
   try {
     const context = await browser.newContext({viewport:{width:320,height:700},isMobile:true,hasTouch:true});
     const page = await context.newPage();
+    await context.route('https://tile.openstreetmap.org/**',route=>route.abort());
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
@@ -50,7 +51,7 @@ const assert = require('node:assert/strict');
     await visible(heading('주사위를 굴려 여행지를 뽑으세요'));
     const seen = new Set();
     for (let i = 0; i < 5; i++) {
-      await button('주사위 던지기').click();
+      if(i>0)await button('주사위 던지기').click();
       await visible(button('이 지역 둘러보기'));
       const titles = await page.getByRole('heading').allTextContents();
       seen.add(titles.find(title => ['원주','강릉','전주','군산','경주'].includes(title)));
@@ -72,32 +73,48 @@ const assert = require('node:assert/strict');
     await page.waitForFunction(z => Number(document.querySelector('.travel-atlas').dataset.zoom)>z,overview);
     await button('전국 보기').click();
     await page.waitForFunction(z => Number(document.querySelector('.travel-atlas').dataset.zoom)===z,overview);
-    async function tapArea(selector) {
-      const shape = page.locator(selector);
-      const point = await shape.evaluate(path => {
-        const box = path.getBoundingClientRect();
-        for (let y = Math.max(0,box.top + 1); y < Math.min(innerHeight,box.bottom); y += 2)
-          for (let x = Math.max(0,box.left + 1); x < Math.min(innerWidth,box.right); x += 2)
-            if (document.elementFromPoint(x,y) === path) return {x,y};
-      });
-      assert.ok(point, selector + ' has a tappable area');
-      await page.touchscreen.tap(point.x,point.y);
-    }
-    await tapArea('[data-province="제주"]');
+    await page.getByRole('button',{name:/^제주 지역 .*곳$/}).click();
     await visible(heading('제주 시군구'));
-    await tapArea('[data-district="제주-제주시"]');
-    await visible(page.getByAltText('1. 김만덕기념관').or(page.getByTitle('1. 김만덕기념관')).first());
+    await button('제주특별자치도 제주시').click();
     await button('동네 코스 보기').click();
     await visible(heading('김만덕기념관 주변'));
     await visible(button('김만덕기념관 지도에서 보기'));
     await page.goBack();
-    await button('전국 보기').click();
-    await button('지역 목록에서 선택').click();
-    await button('서울').click();
-    await button('종로구').click();
-    await visible(heading('박노수미술관 주변'));
-    await button('전국 보기').click();
-    await button('강릉 지도 핀').click();
+    const search=page.getByLabel('지역명 또는 장소명 검색');
+    await search.fill('검색결과없는장소');
+    await visible(page.getByText('해당 조건에 등록된 장소가 없어요.'));
+    await search.fill('동궁과 월지');
+    await button('경북 경주시 · 관광지 동궁과 월지').click();
+    await visible(button('동궁과 월지 장소 핀').or(button('길찾기')).first());
+    await button('♡ 저장').click();
+    await visible(button('♥ 저장됨'));
+    await tab('찜한 장소').click();
+    await button('경북 경주시 · 관광지 동궁과 월지').click();
+    await button('후기').click();
+    await visible(heading('장소 방문 후기'));
+    await page.goBack();
+    await tab('방문한 지역').click();
+    await button('경북').click();
+    await visible(page.getByText('1 / 17',{exact:true}));
+    await page.reload();
+    await tab('방문한 지역').click();
+    await visible(page.getByText('1 / 17',{exact:true}));
+    await tab('찜한 장소').click();
+    await visible(button('경북 경주시 · 관광지 동궁과 월지'));
+    await tab('여행 지도').click();
+    await button('숙소').click();
+    await button('장소 목록 보기').click();
+    await button('강원 강릉시 · 숙소 씨마크호텔').click();
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({latitude:37.571,longitude:126.982});
+    await button('◎ 내 위치').click();
+    await page.waitForFunction(()=>Number(document.querySelector('.travel-atlas').dataset.zoom)===13);
+    await button('현 지도에서 검색').click();
+    await visible(page.getByText('해당 조건에 등록된 장소가 없어요.'));
+    await button('지도로 돌아가기').click();
+    await button('전체').click();
+    await search.fill('강릉시');
+    await button('강원특별자치도 강릉시').click();
     await button('동네 코스 보기').click();
     await visible(heading('지역 방문 후기'));
     await button('카페').click();
@@ -134,11 +151,3 @@ const assert = require('node:assert/strict');
     console.log('320px web E2E passed: first login, guest, demo session, logout, home themes, featured and random trips, district courses and reviews');
   } finally { await browser.close(); }
 })().catch(error => {console.error(error);process.exitCode=1;});
-
-
-
-
-
-
-
-

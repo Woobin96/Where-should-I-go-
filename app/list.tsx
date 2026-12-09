@@ -3,8 +3,8 @@ import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { destinationName, sampleReviews, type FeedReview } from '../src/feed';
-import { isDemo, listAllReviews } from '../src/review-store';
+import { sampleReviews, type FeedReview } from '../src/feed';
+import { destinationName, isDemo, listAllReviews } from '../src/review-store';
 import { Button, colors, Copy, Heading, s } from '../src/ui';
 
 export default function Feed() {

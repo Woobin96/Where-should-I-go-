@@ -17,6 +17,9 @@ const assert = require('node:assert/strict');
       'select nullif(current_setting(''request.jwt.claim.sub'', true),'''')::uuid';
     `);
     await db.exec(migration);
+    const atlasMigration=readFileSync('supabase/migrations/202612090001_atlas_places.sql','utf8');
+    await db.exec(atlasMigration);
+    await db.exec(atlasMigration);
     async function asRole(role, user = '') {
       await db.exec(`reset role; select set_config('request.jwt.claim.sub','${user}',false); set role ${role}`);
     }
@@ -24,6 +27,7 @@ const assert = require('node:assert/strict');
     await asRole('anon');
     await assert.rejects(db.query(insert + `('region','wonju','${a}',5,'test')`),{code:'42501'});
     await asRole('authenticated',a);
+    await db.query(insert + `('place','atlas-wolji','${a}',4,'지도 후기')`);
     await assert.rejects(db.query(insert + `('region','wonju','${b}',5,'test')`),{code:'42501'});
     await assert.rejects(db.query(insert + `('region','missing','${a}',5,'test')`),{code:'23503'});
     await assert.rejects(db.query(insert + `('region','wonju','${a}',6,'test')`),{code:'23514'});
@@ -47,7 +51,7 @@ const assert = require('node:assert/strict');
     assert.equal((await db.query('delete from public.reviews' + where)).affectedRows,1);
     await db.exec('reset role');
     assert.equal((await db.query('select * from public.review_reports')).rows.length,0);
-    assert.equal((await db.query('select * from public.review_targets')).rows.length,30);
+    assert.equal((await db.query('select * from public.review_targets')).rows.length,30+atlasMigration.match(/\('place','atlas-/g).length);
     console.log('PostgreSQL RLS passed: public read, only owner write/edit/delete, immutable authorship, report permissions and deduplication');
   } finally { await db.close(); }
 })().catch(error => {console.error(error);process.exitCode=1;});

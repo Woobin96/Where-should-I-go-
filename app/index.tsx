@@ -3,8 +3,8 @@ import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAccount } from '../src/account';
 import { courses } from '../src/courses';
-import { destinationName, type FeedReview } from '../src/feed';
-import { isDemo, listAllReviews } from '../src/review-store';
+import { type FeedReview } from '../src/feed';
+import { destinationName, isDemo, listAllReviews } from '../src/review-store';
 import { colors, Copy, External, Label, Page, s } from '../src/ui';
 
 const themes = [

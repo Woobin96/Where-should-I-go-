@@ -4,7 +4,12 @@ import { createClient, processLock } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 import { checkDraft, localReviews, type Draft, type Review, type Target } from './review-model';
 
-import { destinations, type FeedReview } from './feed';
+import { destinationName as catalogName, type FeedReview } from './feed';
+import { spotById } from './atlas-data';
+
+export function destinationName(target:Target) {
+  return (target.type==='place' && spotById.get(target.id)?.name) || catalogName(target);
+}
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
@@ -48,8 +53,14 @@ export async function listReviews(target: Target): Promise<Review[]> {
 
 export async function listAllReviews(limit?: number): Promise<FeedReview[]> {
   if (supabase) return publicReviews(undefined,limit);
-  const groups = await Promise.all(destinations.map(async ({target}) =>
-    (await local.list(target)).map(review => ({...review,target}))));
+  const prefix='eodigaji:reviews:v1:';
+  const keys=(await AsyncStorage.getAllKeys()).filter(k=>k.startsWith(prefix));
+  const groups = await Promise.all(keys.map(async key=>{
+    const [type,...parts]=key.slice(prefix.length).split(':');
+    if(type!=='region'&&type!=='place')return [];
+    const target:Target={type,id:parts.join(':')};
+    return (await local.list(target)).map(review=>({...review,target}));
+  }));
   return groups.flat().sort((a,b) => b.created_at.localeCompare(a.created_at)).slice(0,limit);
 }
 export async function saveReview(target: Target, author: string, draft: Draft, id?: string) {

@@ -1,160 +1,180 @@
 'use dom';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect,useRef,useState } from 'react';
 import type { DOMProps } from 'expo/dom';
-import type { FeatureCollection } from 'geojson';
 import type * as Leaflet from 'leaflet';
+import type { FeatureCollection } from 'geojson';
 import 'leaflet/dist/leaflet.css';
 import './national-map.css';
 import provinces from '../assets/map/provinces.json';
 import districts from '../assets/map/districts.json';
-import courses from '../assets/map/courses.json';
+import { courses } from './courses';
+import { spots, spotById, districtById, type Camera, type Filter, type Focus } from './atlas-data';
 
-const coursePins = [
-  {id:'wonju',name:'원주',lat:37.350,lng:127.949},
-  {id:'gangneung',name:'강릉',lat:37.772,lng:128.948},
-  {id:'jeonju',name:'전주',lat:35.815,lng:127.151},
-  {id:'gunsan',name:'군산',lat:35.989,lng:126.712},
-  {id:'gyeongju',name:'경주',lat:35.837,lng:129.210},
-];
-const referencePoints: [string,number,number][] = [
-  ['서울',37.567,126.978],['대전',36.350,127.385],['부산',35.180,129.076],
-  ['제주',33.41,126.55],['울릉도',37.49,130.87],['독도',37.24,131.87],
-  ['백령도',37.97,124.66],['마라도',33.12,126.27],
-];
-const country: [Leaflet.LatLngTuple,Leaflet.LatLngTuple] = [[33.08,124.55],[38.66,132.00]];
-const maxZoom = 16;
-export default function NationalMap({selectedId,province,onSelect,onProvince}:{
-  selectedId:string; province:string; onSelect:(id:string)=>Promise<void>; onProvince:(name:string)=>Promise<void>; dom?:DOMProps;
-}) {
-  const container = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<Leaflet.Map | null>(null);
-  const buttons = useRef(new Map<string,HTMLButtonElement>());
-  const latest = useRef({selectedId,province,onSelect,onProvince});
-  latest.current = {selectedId,province,onSelect,onProvince};
-  const focus = useRef<() => void>(() => {});
-  const [zoom,setZoom] = useState(0);
-  const [minZoom,setMinZoom] = useState(0);
-  useEffect(() => {
-    if (!container.current) return;
-    const L:typeof Leaflet = require('leaflet');
-    const map = L.map(container.current,{zoomControl:false,attributionControl:false,
-      maxBounds:[[31,121],[41,135]],maxBoundsViscosity:1,maxZoom,zoomSnap:0.25,zoomDelta:1});
-    map.fitBounds(country,{padding:[12,12],animate:false});
-    mapRef.current = map;
-    const provinceBounds = new Map<string,Leaflet.LatLngBounds>();
-    const districtBounds = new Map<string,Leaflet.LatLngBounds>();
-    const provinceLayer = L.geoJSON(provinces as FeatureCollection,{
-      onEachFeature(feature,layer) {
-        const name = String(feature.properties.name);
-        provinceBounds.set(name,(layer as Leaflet.Polygon).getBounds());
-        layer.bindTooltip(name,{sticky:true});
-        layer.on('click',() => {void latest.current.onProvince(name);});
-        layer.on('add',() => (layer as Leaflet.Path).getElement()?.setAttribute('data-province',name));
-      },
-      style:{stroke:true,color:'#928A82',weight:1,fillColor:'#E0DDCF',fillOpacity:1},
-    }).addTo(map);
-    const detailLayer = L.geoJSON(districts as FeatureCollection,{
-      style:{color:'#A29A90',weight:1,fillColor:'#E6E2D5',fillOpacity:1},
-      onEachFeature(feature,layer) {
-        const id = String(feature.properties.id);
-        districtBounds.set(id,(layer as Leaflet.Polygon).getBounds());
-        layer.bindTooltip(String(feature.properties.name),{direction:'center',className:'boundary-label',sticky:true});
-        layer.on('click',() => {void latest.current.onSelect(id);});
-        layer.on('add',() => (layer as Leaflet.Path).getElement()?.setAttribute('data-district',id));
-      },
-    });
-    for (const [name,lat,lng] of referencePoints) {
-      const island = ['독도','마라도','백령도','울릉도'].includes(name);
-      L.circleMarker([lat,lng],{radius:island ? 2.5 : 2,color:'#736A70',weight:1,fillOpacity:1,interactive:false})
-        .bindTooltip(name,{permanent:true,direction:name==='독도'?'left':'right',offset:[1,0],className:'atlas-label'}).addTo(map);
+type Props={
+  category:Filter; focus:Focus|null; initial:Camera|null; selected:string; visited:string[];
+  onPick:(kind:'province'|'district'|'place',id:string)=>Promise<void>;
+  onMove:(camera:Camera)=>Promise<void>; onReset:()=>Promise<void>; dom?:DOMProps;
+};
+const country:[Leaflet.LatLngTuple,Leaflet.LatLngTuple]=[[33.08,124.55],[38.66,132.00]];
+const anchors:Record<string,Leaflet.LatLngTuple>={
+  서울:[37.57,126.98],인천:[37.46,126.60],경기:[37.25,127.22],강원:[37.75,128.4],
+  충남:[36.53,126.83],충북:[36.87,127.85],대전:[36.35,127.38],세종:[36.54,127.26],
+  전북:[35.75,127.1],전남:[34.81,126.69],광주:[35.16,126.85],경북:[36.36,128.85],
+  경남:[35.39,128.22],대구:[35.87,128.60],울산:[35.53,129.31],부산:[35.15,129.06],제주:[33.39,126.56],
+};
+const symbols:Record<string,string>={'관광지':'◆','맛집':'食','카페':'☕','숙소':'⌂','체험':'✦'};
+export default function NationalMap(props:Props){
+  const root=useRef<HTMLDivElement>(null);
+  const mapRef=useRef<Leaflet.Map|null>(null);
+  const latest=useRef(props);
+  latest.current=props;
+  const redraw=useRef(()=>{});
+  const go=useRef<(focus:Focus)=>void>(()=>{});
+  const [zoom,setZoom]=useState(0);
+  const [roadError,setRoadError]=useState(false);
+  useEffect(()=>{
+    if(!root.current)return;
+    const L:typeof Leaflet=require('leaflet');
+    const map=L.map(root.current,{zoomControl:false,attributionControl:false,maxBounds:[[31,121],[41,135]],
+      maxZoom:17,zoomSnap:0.25,zoomDelta:1,maxBoundsViscosity:1});
+    mapRef.current=map;
+    const home=()=>map.fitBounds(country,{padding:[8,8],animate:false});
+    const initial=latest.current.initial;
+    if(initial)map.setView([initial.lat,initial.lng],initial.zoom);else home();
+    const areaBounds=new Map<string,Leaflet.LatLngBounds>();
+    function polygons(data:FeatureCollection,level:'district'|'province'){
+      return L.geoJSON(data,{style:{color:'#8EAB99',weight:1,fillColor:'#E3EADC',fillOpacity:0.95},
+        onEachFeature(f,layer){
+          const id=String(f.properties.id??f.properties.name);
+          areaBounds.set(id,(layer as Leaflet.Polygon).getBounds());
+          layer.on('click',()=>{
+            const category=latest.current.category;
+            const matches=category==='전체'||spots.some(p=>p.category===category&&
+              (level==='district'?p.district===id:districtById.get(p.district)?.province===id));
+            if(matches)void latest.current.onPick(level,id);
+          });
+          layer.on('add',()=> (layer as Leaflet.Path).getElement()?.setAttribute('data-'+level,id));
+        }});
     }
-    for (const pin of coursePins) {
-      const button = document.createElement('button');
-      button.type='button';
-      button.className='course-pin' + (pin.id==='gunsan'?' west':'');
-      button.textContent=pin.name;
-      button.setAttribute('aria-label',pin.name+' 지도 핀');
-      const id = districts.features.find(f => f.properties.name === pin.name + '시')!.properties.id;
-      button.setAttribute('aria-pressed',String(latest.current.selectedId === id));
-      L.DomEvent.disableClickPropagation(button);
-      button.onclick=() => {void latest.current.onSelect(id);};
-      buttons.current.set(id,button);
-      L.marker([pin.lat,pin.lng],{keyboard:false,interactive:false,icon:L.divIcon({
-        html:button,className:'atlas-marker',iconSize:[0,0],iconAnchor:[0,0],
-      })}).addTo(map);
+    const provincesLayer=polygons(provinces as FeatureCollection,'province').addTo(map);
+    const districtsLayer=polygons(districts as FeatureCollection,'district');
+    const streetPane=map.createPane('streets');
+    streetPane.style.zIndex='405';
+    streetPane.style.pointerEvents='none';
+    map.createPane('courseLines').style.zIndex='420';
+    const streets=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      pane:'streets',minZoom:11,maxZoom:17,keepBuffer:1,updateWhenIdle:true,
+    }).on('tileerror',()=>setRoadError(true)).on('tileload',()=>setRoadError(false));
+    const pins=L.layerGroup().addTo(map);
+    let location:Leaflet.CircleMarker|undefined;
+    function marker(latlng:Leaflet.LatLngTuple,label:string,aria:string,cls:string,click:()=>void,offset=0){
+      const button=document.createElement('button');
+      button.type='button';button.className='atlas-pin '+cls;
+      button.textContent=label;button.setAttribute('aria-label',aria);
+      if(offset)button.style.marginLeft=offset+'px';
+      L.DomEvent.disableClickPropagation(button);button.onclick=click;
+      L.marker(latlng,{keyboard:false,icon:L.divIcon({className:'atlas-anchor',html:button,iconSize:[0,0],iconAnchor:[0,0]})}).addTo(pins);
     }
-    let homeZoom=0;
-    function measure(reset:boolean) {
-      map.invalidateSize();
-      map.setMinZoom(0);
-      homeZoom = map.getBoundsZoom(L.latLngBounds(country),false,L.point(24,24));
-      map.setMinZoom(homeZoom);
-      setMinZoom(homeZoom);
-      if (reset) map.fitBounds(country,{padding:[12,12],animate:false});
-    }
-    function update() {
-      const z=map.getZoom();
-      setZoom(z);
-      const showDistricts = z>=8 || Boolean(latest.current.province);
-      if (showDistricts && !map.hasLayer(detailLayer)) detailLayer.addTo(map);
-      if (!showDistricts && map.hasLayer(detailLayer)) map.removeLayer(detailLayer);
-      provinceLayer.bringToBack();
-    }
-    const courseLayer = L.layerGroup().addTo(map);
-    focus.current = () => {
-      const {selectedId,province} = latest.current;
-      let bounds = districtBounds.get(selectedId) ?? provinceBounds.get(province);
-      courseLayer.clearLayers();
-      const course = courses.find(item => item.id === selectedId);
-      const hasEditorialPin = coursePins.some(pin => course?.name === pin.name + '시');
-      if (course && !hasEditorialPin) {
-        const points:Leaflet.LatLngTuple[] = course.stops.map(stop => [stop.lat,stop.lng]);
-        L.polyline(points,{color:'#534B52',dashArray:'4 6',weight:3,interactive:false}).addTo(courseLayer);
-        course.stops.forEach((stop,index) => {
-          const title = (index + 1) + '. ' + stop.name;
-          const caption = document.createElement('span');
-          caption.textContent = title;
-          L.marker(points[index],{title,alt:title,icon:L.divIcon({
-            className:'course-number',html:String(index+1),iconSize:[24,24],iconAnchor:[12,12],
-          })}).bindTooltip(caption).addTo(courseLayer);
-        });
-        bounds = L.latLngBounds(points).pad(0.3);
+    function render(){
+      const z=map.getZoom(),{category,selected,visited}=latest.current;
+      setZoom(z);pins.clearLayers();
+      const detail=z>=8;
+      if(z>=11&&!map.hasLayer(streets))streets.addTo(map);
+      if(z<11&&map.hasLayer(streets))streets.remove();
+      if(detail && !map.hasLayer(districtsLayer))districtsLayer.addTo(map);
+      if(!detail && map.hasLayer(districtsLayer))map.removeLayer(districtsLayer);
+      provincesLayer.setStyle(f=>({fillColor:visited.includes(f?.properties.name)?'#A8CAAD':'#DBE8D5'}));
+      const selectedDistrict=spotById.get(selected)?.district??selected;
+      districtsLayer.setStyle(f=>({fillColor:f?.properties.id===selectedDistrict?'#A6CEAE':'#E1EBDA',color:'#94AA97'}));
+      provincesLayer.bringToBack();
+      const all=spots.filter(p=>category==='전체'||p.category===category);
+      const visible=map.getBounds().pad(0.08);
+      if(!detail){
+        const labels:Leaflet.Point[]=[];
+        const size=map.getSize();
+        for(const [province,pos] of Object.entries(anchors)){
+          const count=all.filter(p=>districtById.get(p.district)?.province===province).length;
+          if(!count||!visible.contains(pos))continue;
+          const origin=map.latLngToContainerPoint(pos);
+          let best=origin, distance=Infinity;
+          // Reserve one label-width per province so metropolitan areas are selectable on a phone.
+          for(let dx=-4;dx<=4;dx++)for(let dy=-6;dy<=6;dy++){
+            const point=L.point(origin.x+dx*18,origin.y+dy*12);
+            if(point.x<27||point.x>size.x-27||point.y<42||point.y>size.y-14)continue;
+            if(point.x>size.x-70&&point.y>size.y-146)continue;
+            if(labels.some(old=>Math.abs(old.x-point.x)<52&&Math.abs(old.y-point.y)<23))continue;
+            const cost=point.distanceTo(origin);
+            if(cost<distance){best=point;distance=cost;}
+          }
+          labels.push(best);
+          const end=map.containerPointToLatLng(best);
+          if(distance>8&&Number.isFinite(distance))L.polyline([pos,end],{interactive:false,color:'#719280',weight:1}).addTo(pins);
+          marker([end.lat,end.lng],province+' '+count,province+' 지역 '+count+'곳','province',()=>void latest.current.onPick('province',province));
+        }
+      }else if(z<11){
+        for(const c of courses){
+          const local=all.filter(p=>p.district===c.id);
+          if(!local.length)continue;
+          const pos:Leaflet.LatLngTuple=[local[0].lat,local[0].lng];
+          if(visible.contains(pos))marker(pos,c.name+' '+local.length,c.id+' 지도 핀','district',()=>void latest.current.onPick('district',c.id));
+        }
+      }else{
+        const course=category==='전체'?districtById.get(selected):undefined;
+        if(course)L.polyline(course.stops.map(s=>[s.lat,s.lng]),{pane:'courseLines',interactive:false,color:'#437456',dashArray:'5 5',weight:3}).addTo(pins);
+        const bins=new Map<string,typeof all>();
+        for(const p of all){
+          if(!visible.contains([p.lat,p.lng]))continue;
+          const xy=map.project([p.lat,p.lng],z);
+          const key=Math.floor(xy.x/40)+':'+Math.floor(xy.y/38);
+          const group=bins.get(key)??[];group.push(p);bins.set(key,group);
+        }
+        for(const group of bins.values()){
+          const first=group[0];
+          if(group.length>1 && z<17){
+            marker([first.lat,first.lng],String(group.length),group.length+'개 장소 확대','cluster',()=>map.setView([first.lat,first.lng],Math.min(17,z+2)));
+          }else group.forEach((p,i)=>{
+            const step=course?.stops.findIndex(s=>s.name===p.name)??-1;
+            marker([p.lat,p.lng],selected===p.id?p.name:step>=0?String(step+1):symbols[p.category],p.name+' 장소 핀','place'+(selected===p.id?' picked':''),()=>void latest.current.onPick('place',p.id),(i-(group.length-1)/2)*38);
+          });
+        }
       }
-      detailLayer.setStyle(feature => feature?.properties.id === selectedId
-        ? {color:'#2D232E',weight:3,fillColor:'#A89CA7',fillOpacity:1}
-        : {color:'#A29A90',weight:1,fillColor:'#E6E2D5',fillOpacity:1});
-      map.fitBounds(bounds ?? country,{padding:[12,12],maxZoom:course && !hasEditorialPin ? 16 : 12,animate:false});
-      update();
+    }
+    function moved(){
+      render();const b=map.getBounds(),c=map.getCenter();
+      void latest.current.onMove({lat:c.lat,lng:c.lng,zoom:map.getZoom(),north:b.getNorth(),south:b.getSouth(),west:b.getWest(),east:b.getEast()});
+    }
+    go.current=f=>{
+      if(f.kind==='country'){home();return;}
+      if(f.kind==='location' && f.lat!==undefined && f.lng!==undefined){
+        location?.remove();
+        location=L.circleMarker([f.lat,f.lng],{pane:'courseLines',interactive:false,radius:8,color:'#fff',weight:3,fillColor:'#2264C4',fillOpacity:1}).addTo(map);
+        map.setView([f.lat,f.lng],13,{animate:false});return;
+      }
+      if(f.kind==='province' && f.id){
+        const bounds=areaBounds.get(f.id);if(bounds)map.setView(anchors[f.id],Math.max(8,Math.min(10,map.getBoundsZoom(bounds))),{animate:false});
+      }else if(f.kind==='district' && f.id){
+        const c=districtById.get(f.id);if(c)map.fitBounds(L.latLngBounds(c.stops.map(p=>[p.lat,p.lng])),{padding:[36,36],maxZoom:15,animate:false});
+      }else if(f.id){
+        const p=spotById.get(f.id);if(p)map.setView([p.lat,p.lng],Math.max(15,map.getZoom()),{animate:false});
+      }
     };
-    measure(true);
-    update();
-    map.on('zoomend',update);
-    const observer=new ResizeObserver(() => {measure(map.getZoom()<=homeZoom); update();});
-    observer.observe(container.current);
-    return () => {
-      observer.disconnect();
-      map.remove();
-      mapRef.current=null;
-      buttons.current.clear();
-    };
+    redraw.current=render;
+    map.setMinZoom(Math.min(map.getBoundsZoom(L.latLngBounds(country),false,L.point(16,16)),7.75));
+    moved();map.on('moveend',moved);
+    const observer=new ResizeObserver(()=>{map.invalidateSize();render();});observer.observe(root.current);
+    return ()=>{observer.disconnect();map.remove();mapRef.current=null;};
   },[]);
-  useEffect(() => {
-    for(const [id,button] of buttons.current) button.setAttribute('aria-pressed',String(id===selectedId));
-    focus.current();
-  },[selectedId,province]);
+  useEffect(()=>{redraw.current();},[props.category,props.selected,props.visited]);
+  useEffect(()=>{if(props.focus)go.current(props.focus);},[props.focus?.seq]);
   return <div className="travel-atlas" data-zoom={zoom}>
-    <div ref={container} className="atlas-canvas" role="region" aria-label="대한민국 전국 여행 지도"/>
+    <div className="atlas-canvas" ref={root} role="region" aria-label="대한민국 전국 여행 지도"/>
     <div className="atlas-controls">
-      <button aria-label="지도 확대" disabled={zoom>=maxZoom} onClick={()=>mapRef.current?.zoomIn()}>＋</button>
-      <button aria-label="지도 축소" disabled={zoom<=minZoom} onClick={()=>mapRef.current?.zoomOut()}>−</button>
-      <button className="atlas-reset" onClick={()=>{
-        mapRef.current?.fitBounds(country,{padding:[12,12],animate:false});
-        void latest.current.onProvince('');
-      }}>전국 보기</button>
+      <button aria-label="지도 확대" onClick={()=>mapRef.current?.zoomIn()}>＋</button>
+      <button aria-label="지도 축소" onClick={()=>mapRef.current?.zoomOut()}>−</button>
+      <button aria-label="전국 보기" onClick={()=>void props.onReset()}>전국</button>
     </div>
-    <div className="atlas-credit">경계 · geoBoundaries · citypopulation.de (CC BY 3.0) · Natural Earth</div>
+    <div className="atlas-credit">{zoom>=11&&<>{roadError&&'기본 지도 · '}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a><br/></>}geoBoundaries · citypopulation.de (CC BY 3.0) · Natural Earth</div>
   </div>;
 }
-
 
