@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'expo-router';
 import { Text, TextInput, View } from 'react-native';
 import { demoAuthor, type Review, type Target } from './review-model';
 import { isDemo, listReviews, removeReview, reportReview, saveReview, supabase } from './review-store';
 import { Button, Chip, Copy, Label, s } from './ui';
 
 export function Reviews({target}: {target: Target}) {
+  const router = useRouter();
   const {type,id} = target;
   const [items,setItems] = useState<Review[] | null>(null);
   const [author,setAuthor] = useState(isDemo ? demoAuthor : '');
@@ -108,7 +110,7 @@ export function Reviews({target}: {target: Target}) {
         </View>
       </View>}
     </View>)}
-    {!author && <Login/>}
+    {!author && <Button label="로그인하고 후기 작성" onPress={() => router.push('/login')}/>}
     {author && !writing && <Button label={isDemo ? '데모 후기 작성' : '후기 작성'} onPress={() => setWriting(true)}/>}
     {author && writing && <View style={s.card}>
       <Label>{editing ? '후기 수정' : '방문 후기 작성'}</Label>
@@ -129,37 +131,5 @@ export function Reviews({target}: {target: Target}) {
       const {error} = await supabase!.auth.signOut({scope:'local'});
       if (error) throw error;
     },'로그아웃을 완료하지 못했어요.')}/>}
-  </View>;
-}
-
-function Login() {
-  const [email,setEmail] = useState('');
-  const [password,setPassword] = useState('');
-  const [busy,setBusy] = useState(false);
-  const [message,setMessage] = useState('');
-  async function authenticate(signUp: boolean) {
-    if (!supabase || busy) return;
-    setBusy(true);
-    setMessage('');
-    try {
-      const credentials = {email:email.trim(),password};
-      const {data,error} = signUp ? await supabase.auth.signUp(credentials) : await supabase.auth.signInWithPassword(credentials);
-      if (error) setMessage(signUp ? '가입하지 못했어요. 이메일과 비밀번호를 확인해 주세요.' : '로그인하지 못했어요. 이메일, 비밀번호, 이메일 인증 여부를 확인해 주세요.');
-      else if (!data.session) setMessage('받은 이메일에서 가입을 인증한 뒤 이 화면에서 로그인해 주세요.');
-    } catch {
-      setMessage('서비스에 연결하지 못했어요. 다시 시도해 주세요.');
-    } finally { setBusy(false); }
-  }
-  return <View style={s.card}>
-    <Copy>로그인하면 후기를 작성하거나 신고할 수 있어요.</Copy>
-    <TextInput accessibilityLabel="이메일" style={s.input} keyboardType="email-address" autoCapitalize="none"
-      autoComplete="email" placeholder="이메일" value={email} onChangeText={setEmail}/>
-    <TextInput accessibilityLabel="비밀번호" style={s.input} secureTextEntry placeholder="비밀번호"
-      value={password} onChangeText={setPassword}/>
-    <View style={s.row}>
-      <Button label="로그인" disabled={busy || !email.trim() || !password} onPress={() => void authenticate(false)}/>
-      <Button quiet label="가입" disabled={busy || !email.trim() || !password} onPress={() => void authenticate(true)}/>
-    </View>
-    {!!message && <Text accessibilityLiveRegion="polite" style={s.copy}>{message}</Text>}
   </View>;
 }

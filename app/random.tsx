@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type Region } from '../src/catalog';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDraw } from '../src/trip';
@@ -10,7 +10,8 @@ export default function RandomScreen() {
   const router = useRouter();
   const pick = useDraw();
   const [region,setRegion] = useState<Region>();
-  const [rolling,setRolling] = useState(false);
+  const {roll} = useLocalSearchParams<{roll?:string}>();
+  const [rolling,setRolling] = useState(roll === '1');
   const progress = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!rolling) return;

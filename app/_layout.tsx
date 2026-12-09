@@ -4,6 +4,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StatusBar, St
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '../src/icons';
 import { TripProvider } from '../src/trip';
+import { AccountProvider } from '../src/account';
 import { colors } from '../src/ui';
 
 const tabs = [
@@ -16,7 +17,7 @@ function Navigation() {
   const path = usePathname();
   const router = useRouter();
   const {from} = useGlobalSearchParams<{from?:string}>();
-  const active = tabs.find(tab => tab.path === path)?.path ?? (from === 'list' ? '/list' : from === 'random' ? '/random' : '/map');
+  const active = tabs.find(tab => tab.path === path)?.path ?? (from === 'home' ? '/' : from === 'list' ? '/list' : from === 'random' ? '/random' : '/map');
   return <SafeAreaView edges={['bottom','left','right']} style={style.dock}>
     <View accessibilityRole="tablist" style={style.bar}>
       {tabs.map(tab => {
@@ -47,11 +48,12 @@ export default function Layout() {
     const timer = setTimeout(() => setStarting(false),1500);
     return () => {active = false; pulse.stop(); clearTimeout(timer);};
   },[scale]);
-  return <TripProvider><View style={style.root}>
+  return <AccountProvider><TripProvider><View style={style.root}>
     <StatusBar barStyle={starting || path === '/random' ? 'light-content' : 'dark-content'}/>
     <View style={style.root} aria-hidden={starting} importantForAccessibility={starting ? 'no-hide-descendants' : 'auto'}>
     <Stack screenOptions={{headerTintColor:colors.primary,headerStyle:{backgroundColor:colors.paper},headerBackButtonDisplayMode:'minimal'}}>
       <Stack.Screen name="index" options={{title:'Home',headerShown:false}}/>
+      <Stack.Screen name="login" options={{title:'로그인',headerShown:false}}/>
       <Stack.Screen name="map" options={{title:'여행 지도',headerShown:false}}/>
       <Stack.Screen name="random" options={{title:'R',headerShown:false}}/>
       <Stack.Screen name="list" options={{title:"전체 후기",headerShown:false}}/>
@@ -59,13 +61,13 @@ export default function Layout() {
       <Stack.Screen name="course/[id]" options={{title:'동네 코스'}}/>
       <Stack.Screen name="place/[id]" options={{title:'장소 상세'}}/>
     </Stack>
-    <Navigation/>
+    {path !== '/login' && <Navigation/>}
     </View>
     {starting && <View style={style.splash} testID="launch-screen" accessibilityViewIsModal>
       <Animated.Image accessibilityLabel="어디가지 로딩 중" source={require('../assets/mark.png')}
         style={{width:128,height:128,transform:[{scale}]}}/>
     </View>}
-  </View></TripProvider>;
+  </View></TripProvider></AccountProvider>;
 }
 const style = StyleSheet.create({
   root:{flex:1,backgroundColor:colors.paper},
