@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/android-apk.yml', 'app/**', 'src/**', 'assets/**', 'app.json', 'package*.json']
+    paths: ['.github/workflows/android-apk.yml', 'app/**', 'src/**', 'assets/**', 'app.json', 'package*.json', 'metro.config.js', 'scripts/build-map.cjs', 'tests/android-map.py']
 
 permissions:
   contents: read
@@ -39,12 +39,24 @@ jobs:
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$signer" verify eodigaji.apk
           unzip -Z1 eodigaji.apk | grep -Fx assets/index.android.bundle
-          unzip -Z1 eodigaji.apk | grep -E '^assets/www\.bundle/.+\.html$'
-          unzip -Z1 eodigaji.apk | grep -E '^assets/www\.bundle/.+\.js$'
       - uses: actions/upload-artifact@v7
         with:
           archive: false
           path: eodigaji.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Test offline map and drawer on Android
+        timeout-minutes: 14
+        run: |
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64" >/dev/null
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n map-test -k "system-images;android-35;google_apis;x86_64" --force >/dev/null
+          "$ANDROID_HOME/emulator/emulator" -avd map-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/map-emulator.log 2>&1 &
+          adb wait-for-device
+          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
+          adb shell wm size 1080x2200
+          adb shell wm density 360
+          adb shell input keyevent 82
+          adb install eodigaji.apk
+          python3 tests/android-map.py
 

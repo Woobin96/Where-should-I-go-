@@ -1,0 +1,54 @@
+"""Smoke test the installed release APK on a disposable, offline Android emulator."""
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+
+def adb(*args):
+    return subprocess.check_output(["adb", *map(str, args)], text=True, errors="replace")
+
+
+def locate(label, prefix=False):
+    deadline = time.monotonic() + 45
+    tree = ET.Element("empty")
+    while time.monotonic() < deadline:
+        try:
+            adb("shell", "uiautomator", "dump", "/sdcard/window.xml")
+            tree = ET.fromstring(adb("shell", "cat", "/sdcard/window.xml").strip())
+        except (subprocess.CalledProcessError, ET.ParseError):
+            time.sleep(0.5)
+            continue
+        for node in tree.iter("node"):
+            names = [node.get("text", ""), node.get("content-desc", "")]
+            if any(name == label or (prefix and name.startswith(label)) for name in names):
+                x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", node.get("bounds")))
+                if x2 > x1 and y2 > y1:
+                    return ((x1+x2)//2, (y1+y2)//2)
+        time.sleep(0.4)
+    raise AssertionError(f"Missing {label!r}: {ET.tostring(tree, encoding='unicode')[-16000:]}")
+
+
+def tap(label, prefix=False):
+    adb("shell", "input", "tap", *locate(label, prefix))
+
+
+adb("shell", "svc", "wifi", "disable")
+adb("shell", "svc", "data", "disable")
+adb("shell", "am", "start", "-n", "kr.eodigaji.app/.MainActivity")
+tap("비회원으로 둘러보기", True)
+tap("Map", True)
+# A clickable HTML marker confirms that the offline map painted inside the real WebView.
+locate("제주 지역 ", True)
+x, y = locate("장소 정보 펼치기", True)
+adb("shell", "input", "swipe", x, y, x, y-180, 350)
+x, y_open = locate("장소 정보 접기", True)
+assert y_open < y-50, "Drawer did not expand"
+adb("shell", "input", "swipe", x, y_open, x, y_open+180, 350)
+locate("장소 정보 펼치기", True)
+tap("제주 지역 ", True)
+tap("제주특별자치도 제주시", True)
+tap("장소 정보 펼치기", True)
+tap("동네 코스 보기", True)
+locate("김만덕기념관 주변", True)
+print("Release APK passed offline map rendering, touch drawer, province and district course.")

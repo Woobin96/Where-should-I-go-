@@ -9,4 +9,5 @@
 .atlas-credit{position:absolute;bottom:0;left:0;background:#FFFFF0D9;color:#48524C;font-size:8px;z-index:510;padding:2px 4px;pointer-events:none}
 
 .travel-atlas{isolation:isolate;z-index:0}
+[data-testid="map-grip"]{touch-action:none}
 .atlas-credit a{pointer-events:auto;color:#27503D;font-size:10px}

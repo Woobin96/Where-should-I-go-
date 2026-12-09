@@ -14,7 +14,7 @@
     "ios": {"bundleIdentifier":"kr.eodigaji.app","buildNumber":"2"},
     "android": {
       "package": "kr.eodigaji.app",
-      "versionCode": 5,
+      "versionCode": 6,
       "adaptiveIcon": {"foregroundImage":"./assets/mark.png","backgroundColor":"#2D232E"}
     },
     "web": {"bundler":"metro","favicon":"./assets/icon.png"}

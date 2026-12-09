@@ -4,6 +4,7 @@ import * as Location from 'expo-location';
 import { FlatList, Image, Keyboard, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import NationalMap from '../src/national-map';
+import {MapDrawer} from '../src/map-drawer';
 import { courses, featuredCourse, provinceNames } from '../src/courses';
 import { filters, districtById, inBounds, provinceLabels, spots, spotById, type Bounds, type Camera, type Filter, type Focus } from '../src/atlas-data';
 import { useAccount } from '../src/account';
@@ -37,7 +38,9 @@ export default function MapScreen(){
   const sequence=useRef(0);
   const initial=useRef(lastCamera);
   const camera=useRef(lastCamera);
-  const [lookup,setLookup]=useState<'query'|'area'|'province'|null>(null);
+  const [lookup,setLookup]=useState<'query'|'area'|null>(null);
+  const [drawerOpen,setDrawerOpen]=useState(false);
+  const [stageHeight,setStageHeight]=useState(0);
   const [area,setArea]=useState<Bounds|null>(null);
   const [query,setQuery]=useState('');
   const [notice,setNotice]=useState('');
@@ -64,14 +67,14 @@ export default function MapScreen(){
   function focus(kind:Focus['kind'],id?:string,lat?:number,lng?:number){setCommand({kind,id,lat,lng,seq:++sequence.current});}
   function pick(kind:PickKind,id:string){
     Keyboard.dismiss();setMode('여행 지도');setQuery('');setNotice('');setSelection({kind,id});setExpanded(false);
-    setLookup(kind==='province'?'province':null);focus(kind,id);
+    setLookup(null);setDrawerOpen(kind==='province');focus(kind,id);
   }
   function reset(){
-    setSelection(null);setExpanded(false);setLookup(null);setQuery('');setNotice('');focus('country');
+    setSelection(null);setExpanded(false);setDrawerOpen(false);setLookup(null);setQuery('');setNotice('');focus('country');
   }
   function changeMode(value:Mode){setMode(value);setLookup(null);setQuery('');setNotice('');Keyboard.dismiss();}
   function changeCategory(value:Filter){
-    setCategory(value);setSelection(null);setLookup(null);setQuery('');setNotice('');setExpanded(false);
+    setCategory(value);setSelection(null);setLookup(null);setQuery('');setNotice('');setExpanded(false);setDrawerOpen(false);
   }
   function openDetail(reviews=false){
     if(selectedPlace)router.push({pathname:'/place/[id]',params:{id:selectedPlace.id,from:'map',reviews:reviews?'1':''}});
@@ -98,7 +101,6 @@ export default function MapScreen(){
     if(mode==='찜한 장소')return spotRows.filter(row=>journal.saved.includes(row.id));
     if(!lookup)return [];
     const q=trim(query);
-    if(lookup==='province')return districtRows.filter(r=>districtById.get(r.id)?.province===province&&visibleDistricts.has(r.id));
     if(lookup==='area')return spotRows.filter(r=>{const p=spotById.get(r.id)!;return area&&inBounds(p,area)&&(category==='전체'||p.category===category);});
     const provinces=provinceNames.filter(name=>available.some(p=>districtById.get(p.district)?.province===name)).map(id=>({kind:'province' as const,id,name:id,sub:provinceLabels[id]}));
     if(!q)return provinces;
@@ -106,6 +108,10 @@ export default function MapScreen(){
       .filter(r=>trim(r.name+' '+r.sub+' '+(r.kind==='place'?spotById.get(r.id)?.address??'':'')).includes(q)||trim(r.sub+' '+r.name).includes(q));
   },[mode,lookup,query,province,category,area,journal.saved,available,visibleDistricts]);
   const listOpen=mode==='찜한 장소'||lookup!==null;
+  const showDrawer=mode==='여행 지도'&&!listOpen;
+  const peek=Math.min(164,Math.round(stageHeight*0.37));
+  const full=Math.max(peek,Math.round(stageHeight*0.78));
+  const drawerCourse=district??districtById.get('경북-경주시');
   const title=selectedPlace?.name??(district?provinceLabels[district.province]+' '+district.name:'경상북도 경주');
   const sheetImage=(district?.id==='경북-경주시'||!district)?require('../assets/gyeongju.jpg'):district.id==='강원-강릉시'?require('../assets/anmok.jpg'):null;
   const direction=selectedPlace?'https://map.kakao.com/link/to/'+encodeURIComponent(selectedPlace.name)+','+selectedPlace.lat+','+selectedPlace.lng:'';
@@ -122,17 +128,19 @@ export default function MapScreen(){
         <View style={st.search}><Text style={st.glass}>⌕</Text><TextInput accessibilityLabel="지역명 또는 장소명 검색" placeholder="어느 지역으로 떠나볼까요?" placeholderTextColor="#68796F"
           value={query} onFocus={()=>{setLookup('query');setNotice('');}} onChangeText={v=>{setQuery(v);setLookup('query');}} style={st.input}/>
           {lookup&&<Pressable accessibilityRole="button" accessibilityLabel="검색 닫기" style={st.clear} onPress={()=>{Keyboard.dismiss();setLookup(null);setQuery('');}}><Text>✕</Text></Pressable>}</View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.filters}>{filters.map(f=><Action small key={f} label={f} selected={f===category} onPress={()=>changeCategory(f)}/>)}</ScrollView>
+        <ScrollView horizontal style={{flexGrow:0}} showsHorizontalScrollIndicator={false} contentContainerStyle={st.filters}>{filters.map(f=><Action small key={f} label={f} selected={f===category} onPress={()=>changeCategory(f)}/>)}</ScrollView>
       </>}
     </View>
-    <View style={st.body}>
+    <View style={st.body} onLayout={e=>setStageHeight(Math.round(e.nativeEvent.layout.height))}>
+      <View style={[StyleSheet.absoluteFill,{bottom:peek}]}>
       <NationalMap category={category} focus={command} selected={selection?.id??''} visited={journal.visited} initial={initial.current}
-        dom={{style:{flex:1},scrollEnabled:false,useExpoDOMWebView:false,applicationNameForUserAgent:'Eodigaji/1.1 (+https://github.com/Woobin96/Where-should-I-go-)'}} onPick={async(k,id)=>pick(k,id)} onMove={async c=>{camera.current=c;lastCamera=c;}} onReset={async()=>reset()}/>
+        onPick={async(k,id)=>pick(k,id)} onMove={async c=>{camera.current=c;lastCamera=c;}} onReset={async()=>reset()}/>
+      </View>
       {mode==='여행 지도'&&!listOpen&&<View style={st.tools} pointerEvents="box-none">
         <Action small label="현 지도에서 검색" onPress={areaSearch}/><Action small label={locating?'확인 중…':'◎ 내 위치'} onPress={()=>void locate()}/>
       </View>}
       {listOpen&&<View style={st.overlay}><View style={st.row}>
-        <Text accessibilityRole="header" style={st.h2}>{mode==='찜한 장소'?'찜한 장소':lookup==='area'?'현 지도 검색 결과':lookup==='province'?province+' 시군구':query?'검색 결과':'지역 선택'}</Text>
+        <Text accessibilityRole="header" style={st.h2}>{mode==='찜한 장소'?'찜한 장소':lookup==='area'?'현 지도 검색 결과':query?'검색 결과':'지역 선택'}</Text>
         <Text style={st.meta}>{results.length}개</Text></View>
         <FlatList data={results} keyboardShouldPersistTaps="handled" keyExtractor={r=>r.kind+r.id} ListEmptyComponent={<Text style={st.info}>{mode==='찜한 장소'?'아직 저장한 장소가 없어요.':'해당 조건에 등록된 장소가 없어요.'}</Text>}
           renderItem={({item})=><Pressable accessibilityRole="button" accessibilityLabel={item.sub+' '+item.name} style={st.result} onPress={()=>{if(mode==='찜한 장소')setCategory('전체');pick(item.kind,item.id);}}>
@@ -146,12 +154,12 @@ export default function MapScreen(){
         <Text style={st.info}>다녀온 시도를 눌러 기록하세요.</Text>
         <View style={st.wrap}>{provinceNames.map(p=><Action key={p} label={p} selected={journal.visited.includes(p)} onPress={()=>void record('visited',p)}/>)}</View>
       </ScrollView>}
-    </View>
-    {!!notice&&<Text accessibilityLiveRegion="polite" style={st.notice}>{notice}</Text>}
-    {mode==='여행 지도'&&!listOpen&&<ScrollView style={st.sheet} contentContainerStyle={st.sheetContent} keyboardShouldPersistTaps="handled">
-      <View style={st.handle}/>
+    {showDrawer&&stageHeight>0&&<MapDrawer peek={peek} full={full} open={drawerOpen} setOpen={setDrawerOpen}>
       {!selection&&category!=='전체'?<View style={st.row}><Text style={st.h2}>{category} {available.length}곳</Text><Action label="장소 목록 보기" onPress={()=>{setArea({south:32,north:40,west:124,east:133});setLookup('area');}}/></View>:
-      selection?.kind==='province'?<View style={st.row}><Text style={st.h2}>{provinceLabels[province]}</Text><Action label="시군구 선택" onPress={()=>setLookup('province')}/></View>:
+      selection?.kind==='province'?<><Text accessibilityRole="header" style={st.h2}>{province} 시군구</Text>
+        {districtRows.filter(r=>districtById.get(r.id)?.province===province&&visibleDistricts.has(r.id)).map(r=>
+          <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={r.sub+' '+r.name} style={st.result} onPress={()=>pick('district',r.id)}>
+            <Text style={st.name}>{r.name}</Text><Text style={st.glass}>›</Text></Pressable>)}</>:
       <><View style={st.row}>
         {sheetImage&&!selectedPlace&&<Image source={sheetImage} style={st.thumb} accessibilityLabel="지역 풍경"/>}
         <View style={st.flex}><Text style={st.meta}>{selectedPlace?selectedPlace.district.replace('-',' ')+' · '+selectedPlace.category:district?'선택한 여행지':'추천 여행지'}</Text>
@@ -168,8 +176,12 @@ export default function MapScreen(){
       {district&&!selectedPlace&&category==='전체'&&region&&<Action label="공공데이터 동네 코스" small onPress={()=>router.push({pathname:'/course/[id]',params:{id:district.id,from:'map'}})}/>}
       <Action primary label={selectedPlace?'장소 상세보기':district?'동네 코스 보기':'경주 상세보기'} onPress={()=>district?openDetail():router.push({pathname:'/region/[id]',params:{id:'gyeongju',from:'map'}})}/>
       {selectedPlace&&district&&<Action small label="동네 코스 보기" onPress={()=>router.push({pathname:'/course/[id]',params:{id:district.id,from:'map'}})}/>}
+      {drawerOpen&&drawerCourse&&<><Text style={st.meta}>{drawerCourse.name} 동네 코스</Text>
+        {drawerCourse.stops.map((stop,i)=><Text key={stop.name} style={st.info}>{i+1}. {stop.name}</Text>)}</>}
       </>}
-    </ScrollView>}
+    </MapDrawer>}
+    </View>
+    {!!notice&&<Text accessibilityLiveRegion="polite" style={st.notice}>{notice}</Text>}
   </SafeAreaView>;
 }
 const st=StyleSheet.create({
@@ -184,8 +196,7 @@ const st=StyleSheet.create({
   row:{flexDirection:'row',gap:9,alignItems:'center',justifyContent:'space-between'},wrap:{flexDirection:'row',flexWrap:'wrap',gap:6},flex:{flex:1,gap:3},
   h2:{color:colors.ink,fontWeight:'800',fontSize:20},meta:{color:'#496352',fontSize:12,fontWeight:'600'},info:{color:colors.muted,fontSize:14,lineHeight:20},
   result:{minHeight:60,flexDirection:'row',alignItems:'center',paddingVertical:8,borderBottomWidth:1,borderColor:'#DEE5DC'},name:{fontSize:16,fontWeight:'700',color:colors.ink},
-  sheet:{maxHeight:'36%',flexGrow:0,backgroundColor:'#FAFBF7'},sheetContent:{gap:7,paddingHorizontal:16,paddingTop:5,paddingBottom:7},
-  handle:{alignSelf:'center',width:40,height:4,backgroundColor:'#CCD4CB',borderRadius:4},thumb:{width:65,height:65,borderRadius:12,backgroundColor:colors.pale},
+  thumb:{width:65,height:65,borderRadius:12,backgroundColor:colors.pale},
   notice:{paddingHorizontal:14,paddingVertical:5,color:'#6E432C',backgroundColor:'#F6EDDE'},stat:{fontSize:32,fontWeight:'900',color:'#255E49'},
   track:{height:7,borderRadius:5,backgroundColor:'#DEE6DD'},fill:{height:7,borderRadius:5,backgroundColor:'#367353'},
 });
