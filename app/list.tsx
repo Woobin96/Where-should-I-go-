@@ -35,7 +35,7 @@ export default function Feed() {
       ListEmptyComponent={status === 'ready' ? <Copy>아직 방문 후기가 없어요</Copy> : null}
       contentContainerStyle={{paddingHorizontal:16,paddingBottom:20}}
       renderItem={({item}) => {
-        const name = destinationName(item.target);
+        const name = item.placeName??destinationName(item.target);
         return <Pressable accessibilityRole="button" onPress={() => router.push({
           pathname:item.target.type === 'region' ? '/region/[id]' : '/place/[id]',params:{id:item.target.id,from:'list'},
         })} style={({pressed}) => [s.card,styles.card,pressed && s.dim]}>

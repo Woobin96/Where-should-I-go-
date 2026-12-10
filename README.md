@@ -50,7 +50,17 @@ Android 지도는 지도 코드·스타일·전국 경계를 하나의 로컬 �
 
 Home 표지 사진은 Werwty의 [Gyeongju.jpg](https://commons.wikimedia.org/wiki/File:Gyeongju.jpg)를 축소하고 화면 비율에 맞게 자른 이미지입니다. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)으로 이용합니다.
 
-홈은 랜덤 뽑기, 8개 여행 테마, 추천 지역, 계절 코스와 최근 후기 두 건을 보여줍니다. 추천 지역은 편집 추천이고 캠핑 테마는 한국관광공사 고캠핑으로 연결합니다. 강릉 카드 사진은 Mobius6의 [Anmok Beach 20220430 009](https://commons.wikimedia.org/wiki/File:Anmok_Beach_20220430_009.jpg)이며 카드 비율에 맞춰 표시합니다. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+홈은 랜덤 뽑기, 8개 여행 테마, 추천 지역, 계절 코스와 최근 후기 두 건을 보여줍니다. Home의 모든 테마에서 지역을 고른 뒤 여행지 목록을 탐색합니다. 강릉 카드 사진은 Mobius6의 [Anmok Beach 20220430 009](https://commons.wikimedia.org/wiki/File:Anmok_Beach_20220430_009.jpg)이며 카드 비율에 맞춰 표시합니다. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
+## Home에서 여행지 탐색
+
+카테고리를 누르고 **전국** 또는 **시도 → 시군구**를 선택한 뒤 **여행지 보기**를 누릅니다. **조건 변경**에서 테마·지역·정렬을 변경하고, 목록 위에서 장소명을 검색합니다. 손가락으로 목록을 당기거나 **새로고침**을 누르면 현재 조건을 유지해 다시 조회합니다.
+
+- SQLite에 장소 25,445곳과 복수 테마를 저장합니다. 네트워크 없이 APK에서 조회할 수 있습니다. 웹은 처음 실행할 때 DB를 브라우저 저장소에 가져옵니다. 웹의 SQLite 사용에는 localhost 또는 HTTPS와 COOP·COEP 헤더가 필요합니다. 로컬 Expo 서버에 헤더가 설정되어 있습니다. 폰에서는 APK나 Expo Go로 실행할 수 있습니다. [데이터 출처와 사진 이용 조건](assets/discovery/README.md)
+- 처음 20곳을 표시하고 마지막 5개 전부터 다음 20곳을 조회합니다. SQL은 다음 페이지 존재 여부를 위해 1행을 더 확인합니다. 인기순은 실제 후기 별점 합계, 평점순은 실제 평균입니다. 동점은 사진 유무와 Place ID로 정렬합니다. 샘플 후기 100개는 집계에서 제외합니다.
+- VirtualizedList는 주변 카드만 생성합니다. 읽은 상세 행은 7페이지(최대 140곳)까지 보관하고, 이전 페이지는 저장한 커서로 다시 읽습니다. 같은 세션에서 상세·GNB 복귀 시 조건, 조회 범위와 스크롤 위치가 유지됩니다. 조건 변경 전 요청은 결과를 반영하지 않습니다.
+- 찜은 기존 지도와 같은 기기·계정별 저장소를 사용합니다. 사진은 표시할 때 요청하고 네이티브 이미지 캐시 또는 브라우저 HTTP 캐시를 사용합니다. 사진이 없는 장소도 같은 크기의 카드로 표시합니다.
+- 연결 모드는 공개 후기 집계 뷰에서 후기 수와 별점 합계만 ID 커서로 가져와 SQLite에서 정렬합니다. 최초 연결 및 새로고침에 네트워크가 필요합니다. 집계 갱신 실패 시 기존에 표시한 목록은 보존하고 재시도를 제공합니다.
 
 ## 데모 후기와 공유 후기
 
@@ -63,7 +73,7 @@ Home 표지 사진은 Werwty의 [Gyeongju.jpg](https://commons.wikimedia.org/wik
 
 ### 보유한 Supabase 프로젝트에 연결
 
-1. Supabase Dashboard의 SQL Editor에서 [후기 기본 스키마](supabase/migrations/202612070001_reviews.sql), [지도 장소 등록](supabase/migrations/202612090001_atlas_places.sql) 순서로 실행합니다. 기존 스키마를 적용했다면 지도 장소 등록만 실행합니다. 지역·장소 ID를 변경할 때는 DB 대상에도 후속 마이그레이션을 적용합니다.
+1. Supabase Dashboard의 SQL Editor에서 [후기 기본 스키마](supabase/migrations/202612070001_reviews.sql), [지도 장소 등록](supabase/migrations/202612090001_atlas_places.sql), [Home 탐색 장소·공개 후기 집계](supabase/migrations/202612100001_discovery_targets.sql) 순서로 실행합니다. 기존 프로젝트는 아직 적용하지 않은 파일만 실행합니다. 지역·장소 ID를 변경할 때는 DB 대상에도 후속 마이그레이션을 적용합니다.
 2. Authentication에서 이메일 로그인을 활성화합니다. 이메일 확인이 필요한 설정이라면 앱에서 가입하고 받은 메일로 계정을 확인한 뒤 앱에 돌아와 로그인합니다.
 3. [.env.example](.env.example)을 `.env.local`로 복사하고 프로젝트 URL과 클라이언트용 **publishable key**를 채웁니다. `EXPO_PUBLIC_` 값은 앱에 포함되므로 service role 키 및 비밀 키는 사용하지 않습니다.
 4. 실행 중인 Expo를 종료하고 다시 시작합니다. 두 값이 없거나 하나가 비어 있으면 데모 모드로 실행됩니다.
@@ -82,7 +92,7 @@ npx expo export --platform ios --platform android
 
 | 항목 | 결과 |
 |---|---|
-| 추천·지도 URL·데모 저장소 단위 테스트 | 9개 통과. 전국 경계 228개와 코스 ID 일치, 코스당 2~3개 장소와 좌표상 근접성, 조건 없음, 기간·이동 방법·분위기, 중복 방지, 0개·1개·소진과 초기화, 장소 연결, 후기 저장 및 유효성 확인 |
+| 추천·지도 URL·데모 저장소 단위 테스트 | 16개 통과. 여행지 조건 교집합, 4가지 정렬의 커서 소진, 중복 요청 방지, 늦은 응답 무효화, 오류 후 재시도와 페이지 캐시 복원 포함. 전국 경계 228개와 코스 ID 일치, 코스당 2~3개 장소와 좌표상 근접성, 조건 없음, 기간·이동 방법·분위기, 중복 방지, 0개·1개·소진과 초기화, 장소 연결, 후기 저장 및 유효성 확인 |
 | Chrome 320px | 아이콘 전용 진입 화면, 전국 확대·초기화, 제주 지역 선택, 장소 검색과 빈 결과, 숙소 필터, 모의 현재 위치와 현 지도 검색, 찜·방문 기록 새로고침 복구, 동네 코스 열기, 첫 실행 로그인·비회원 진입, 데모 계정 유지·로그아웃, 홈 테마와 뽑기, 주사위 뽑기와 중복 방지, 데모 후기 목록, 지역·장소 이동, 지도 검색 URL로 새 탭 열기, 빈 후기에서 작성, 페이지 새로고침 후 데모 표시와 저장 확인, 수정·삭제 통과. 외부 지도 전환은 테스트 응답으로 확인하고 거리 타일 요청은 차단해 오프라인 동작을 검증 |
 | PostgreSQL RLS | PGlite에서 마이그레이션을 실행해 비로그인 읽기, 작성자 권한, 작성자 사칭 차단, 신고와 중복 신고 차단 확인 |
 | Expo | TypeScript 검사와 iOS·Android용 JS 번들 내보내기 성공 |
@@ -95,7 +105,7 @@ node tests/rls.cjs
 npm run web -- --localhost --port 8093
 ```
 
-웹 서버를 켜둔 상태에서 별도 터미널에서 `node tests/browser.cjs`를 실행합니다.
+웹 서버를 켜둔 상태에서 별도 터미널에서 `node tests/browser.cjs`를 실행합니다. 탐색 전용 검사는 같은 주소를 환경변수 `EODIGAJI_WEB_URL`에 지정해 `node tests/explore-browser.cjs`로 실행합니다. 390px Chrome에서 오프라인 페이지 추가, 상세와 GNB 복귀 위치, 검색·필터·새로고침·찜을 검증합니다.
 
 ### 미확인 항목
 

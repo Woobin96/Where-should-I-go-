@@ -51,7 +51,7 @@ export async function listReviews(target: Target): Promise<Review[]> {
   return supabase ? publicReviews(target) : local.list(target);
 }
 
-export async function listAllReviews(limit?: number): Promise<FeedReview[]> {
+async function readAllReviews(limit?: number): Promise<FeedReview[]> {
   if (supabase) return publicReviews(undefined,limit);
   const prefix='eodigaji:reviews:v1:';
   const keys=(await AsyncStorage.getAllKeys()).filter(k=>k.startsWith(prefix));
@@ -63,21 +63,34 @@ export async function listAllReviews(limit?: number): Promise<FeedReview[]> {
   }));
   return groups.flat().sort((a,b) => b.created_at.localeCompare(a.created_at)).slice(0,limit);
 }
+export async function listAllReviews(limit?:number){
+  const rows=await readAllReviews(limit);
+  const ids=[...new Set(rows.map(r=>r.target.id).filter(id=>id.startsWith('exp-')))];
+  if(!ids.length)return rows;
+  const {discoveryNames}=await import('./discovery-db');
+  const names=await discoveryNames(ids);
+  return rows.map(r=>({...r,placeName:names.get(r.target.id)}));
+}
+const changed=new Set<(id:string)=>void>();
+export function watchPlaceReviews(fn:(id:string)=>void){changed.add(fn);return ()=>{changed.delete(fn);};}
+function notifyReview(target:Target){if(target.type==='place')for(const fn of changed)fn(target.id);}
 export async function saveReview(target: Target, author: string, draft: Draft, id?: string) {
-  if (!supabase) return local.save(target,draft,id);
+  if (!supabase) {await local.save(target,draft,id);notifyReview(target);return;}
   const clean = checkDraft(draft);
   const {error} = id
     ? await supabase.from('reviews').update(clean).eq('id',id)
       .eq('target_type',target.type).eq('target_id',target.id).select('id').single()
     : await supabase.from('reviews').insert({...clean,target_type:target.type,target_id:target.id,author_id:author});
   if (error) throw error;
+  notifyReview(target);
 }
 
 export async function removeReview(target: Target, id: string) {
-  if (!supabase) return local.remove(target,id);
+  if (!supabase) {await local.remove(target,id);notifyReview(target);return;}
   const {error} = await supabase.from('reviews').delete().eq('id',id)
     .eq('target_type',target.type).eq('target_id',target.id).select('id').single();
   if (error) throw error;
+  notifyReview(target);
 }
 
 export async function reportReview(id: string, author: string) {

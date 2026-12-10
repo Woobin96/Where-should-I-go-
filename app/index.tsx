@@ -2,21 +2,12 @@ import { useCallback, useState } from 'react';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAccount } from '../src/account';
-import { courses } from '../src/courses';
+import {activeExplore,startExplore,endExplore,ExploreScreen,icons} from '../src/explore-screen';
+import {themes} from '../src/discovery-query';
 import { type FeedReview } from '../src/feed';
 import { destinationName, isDemo, listAllReviews } from '../src/review-store';
-import { colors, Copy, External, Label, Page, s } from '../src/ui';
+import { colors, Copy, Label, Page, s } from '../src/ui';
 
-const themes = [
-  {name:'바다',icon:'🌊',ids:['인천-옹진군','제주-제주시']},
-  {name:'자연',icon:'🌲',ids:['대전-서구','강원-평창군']},
-  {name:'맛집',icon:'🍜',ids:['전북-전주시','서울-종로구']},
-  {name:'캠핑',icon:'⛺',ids:[]},
-  {name:'데이트',icon:'💑',ids:['서울-종로구','경북-포항시']},
-  {name:'액티비티',icon:'🎢',ids:['강원-태백시','경북-영천시']},
-  {name:'힐링',icon:'♨️',ids:['대전-서구','인천-옹진군']},
-  {name:'당일치기',icon:'🚗',ids:['서울-종로구','전북-군산시']},
-];
 const featured = [
   {id:'gangneung',name:'강원 강릉',type:'안목해변 · 커피거리',photo:require('../assets/anmok.jpg')},
   {id:'gyeongju',name:'경북 경주',type:'고분 산책 · 황리단길',photo:require('../assets/gyeongju.jpg')},
@@ -30,20 +21,23 @@ const seasons = [
 
 export default function Home() {
   const {ready,user,entry} = useAccount();
+  const owner=user?.id??(entry==='demo'?'demo':'guest');
+  const [,rerender]=useState(0);
+  const close=useCallback(()=>{endExplore();rerender(n=>n+1);},[]);
   if (!ready) return <View style={{flex:1,backgroundColor:colors.paper}}/>;
   if (!user && !entry) return <Redirect href="/login"/>;
-  return <Discovery accountLabel={user || entry==='demo' ? '내 계정' : '로그인'}/>;
+  const session=activeExplore(owner);
+  if(session)return <ExploreScreen session={session} close={close}/>;
+  return <Discovery select={t=>{startExplore(owner,t);rerender(n=>n+1);}} accountLabel={user || entry==='demo' ? '내 계정' : '로그인'}/>;
 }
 
-function Discovery({accountLabel}:{accountLabel:string}) {
+function Discovery({accountLabel,select}:{accountLabel:string;select:(theme:typeof themes[number])=>void}) {
   const router = useRouter();
-  const [theme,setTheme] = useState('');
   const [reviews,setReviews] = useState<FeedReview[]>([]);
   const [reviewStatus,setReviewStatus] = useState('loading');
   const [failedImages,setFailedImages] = useState<string[]>([]);
   const month = new Date().getMonth() + 1;
   const season = seasons[Math.floor(month%12/3)];
-  const selected = themes.find(item => item.name===theme);
   useFocusEffect(useCallback(() => {
     let active = true;
     listAllReviews(2).then(rows => {
@@ -68,20 +62,9 @@ function Discovery({accountLabel}:{accountLabel:string}) {
       </Pressable>
     </View>
     <View style={s.group}><Label>어떤 여행을 원하세요?</Label>
-      <View style={st.grid}>{themes.map(item => <Pressable key={item.name} accessibilityRole="button" accessibilityLabel={item.name}
-        accessibilityState={{selected:item.name===theme}} onPress={()=>setTheme(theme===item.name?'':item.name)}
-        style={[st.tile,theme===item.name&&st.chosen]}>
-        <Text style={st.emoji}>{item.icon}</Text><Text style={st.tileLabel}>{item.name}</Text>
+      <View style={st.grid}>{themes.map(item => <Pressable key={item} accessibilityRole="button" accessibilityLabel={item} onPress={()=>select(item)} style={st.tile}>
+        <Text style={st.emoji}>{icons[item]}</Text><Text style={st.tileLabel}>{item}</Text>
       </Pressable>)}</View>
-      {selected && <View style={st.panel}>
-        <Text style={s.eyebrow}>{selected.name} 여행</Text>
-        {selected.name==='캠핑' ? <External quiet label="고캠핑에서 캠핑장 찾기 ↗" url="https://www.gocamping.or.kr/"/> :
-          selected.ids.map(id => {const course=courses.find(c=>c.id===id)!;
-            return <Pressable key={id} accessibilityRole="button" onPress={()=>openCourse(id)} style={st.result}>
-              <Text style={st.strong}>{course.province} {course.name}　›</Text>
-              <Text style={st.small}>{course.stops.map(stop=>stop.name).join(' → ')}</Text>
-            </Pressable>;})}
-      </View>}
     </View>
     <View style={s.group}>
       <View style={st.line}><Label>추천 여행지</Label><Pressable accessibilityRole="button" onPress={()=>router.push('/map')} style={st.link}><Text style={st.small}>전국 지도　›</Text></Pressable></View>
@@ -105,7 +88,7 @@ function Discovery({accountLabel}:{accountLabel:string}) {
       {reviews.map(r=><Pressable key={r.id} accessibilityRole="button" style={st.panel} onPress={()=>router.push({
         pathname:r.target.type==='place'?'/place/[id]':'/region/[id]',params:{id:r.target.id,from:'home'}})}>
         <Text style={s.eyebrow}>{isDemo?'이 기기의 데모 후기':'공개 후기'} · ★ {r.rating}/5</Text>
-        <Text style={st.strong}>{destinationName(r.target)}</Text><Text style={s.copy} numberOfLines={2}>{r.body}</Text>
+        <Text style={st.strong}>{r.placeName??destinationName(r.target)}</Text><Text style={s.copy} numberOfLines={2}>{r.body}</Text>
       </Pressable>)}
     </View>
   </Page>;

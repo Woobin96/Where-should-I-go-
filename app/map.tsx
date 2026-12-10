@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { FlatList, Image, Keyboard, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -31,6 +31,7 @@ export default function MapScreen(){
   const router=useRouter();
   const {user,entry}=useAccount();
   const {journal,toggle}=useMapJournal(user?.id??(entry==='demo'?'demo':'guest'));
+  const [savedExtras,setSavedExtras]=useState<Row[]>([]);
   const [mode,setMode]=useState<Mode>('여행 지도');
   const [category,setCategory]=useState<Filter>('전체');
   const [selection,setSelection]=useState<{kind:PickKind;id:string}|null>(null);
@@ -49,6 +50,16 @@ export default function MapScreen(){
   const [stats,setStats]=useState<{count:number;average:string}|null>(null);
   const [failed,setFailed]=useState(false);
   const [retry,setRetry]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    const ids=journal.saved.filter(id=>!spotById.has(id));
+    if(mode==='찜한 장소'&&ids.length){
+      import('../src/discovery-db').then(db=>db.discoveryNames(ids)).then(names=>{
+        if(active)setSavedExtras([...names].map(([id,name])=>({id,name,sub:'여행지 탐색',kind:'place'})));
+      }).catch(()=>{if(active)setNotice('저장한 여행지 이름을 불러오지 못했어요.');});
+    }else setSavedExtras([]);
+    return ()=>{active=false;};
+  },[mode,journal.saved]);
   const selectedPlace=selection?.kind==='place'?spotById.get(selection.id):undefined;
   const district=districtById.get(selectedPlace?.district??(selection?.kind==='district'?selection.id:''));
   const region=district?featuredCourse(district.id):undefined;
@@ -98,7 +109,7 @@ export default function MapScreen(){
   }
   function areaSearch(){setArea(camera.current);setLookup('area');setQuery('');setNotice('');}
   const results=useMemo(()=>{
-    if(mode==='찜한 장소')return spotRows.filter(row=>journal.saved.includes(row.id));
+    if(mode==='찜한 장소')return [...spotRows.filter(row=>journal.saved.includes(row.id)),...savedExtras];
     if(!lookup)return [];
     const q=trim(query);
     if(lookup==='area')return spotRows.filter(r=>{const p=spotById.get(r.id)!;return area&&inBounds(p,area)&&(category==='전체'||p.category===category);});
@@ -106,7 +117,7 @@ export default function MapScreen(){
     if(!q)return provinces;
     return [...provinces,...districtRows.filter(r=>visibleDistricts.has(r.id)),...spotRows.filter(r=>category==='전체'||spotById.get(r.id)?.category===category)]
       .filter(r=>trim(r.name+' '+r.sub+' '+(r.kind==='place'?spotById.get(r.id)?.address??'':'')).includes(q)||trim(r.sub+' '+r.name).includes(q));
-  },[mode,lookup,query,province,category,area,journal.saved,available,visibleDistricts]);
+  },[mode,lookup,query,province,category,area,journal.saved,available,visibleDistricts,savedExtras]);
   const listOpen=mode==='찜한 장소'||lookup!==null;
   const showDrawer=mode==='여행 지도'&&!listOpen;
   const peek=Math.min(164,Math.round(stageHeight*0.37));
@@ -143,7 +154,7 @@ export default function MapScreen(){
         <Text accessibilityRole="header" style={st.h2}>{mode==='찜한 장소'?'찜한 장소':lookup==='area'?'현 지도 검색 결과':query?'검색 결과':'지역 선택'}</Text>
         <Text style={st.meta}>{results.length}개</Text></View>
         <FlatList data={results} keyboardShouldPersistTaps="handled" keyExtractor={r=>r.kind+r.id} ListEmptyComponent={<Text style={st.info}>{mode==='찜한 장소'?'아직 저장한 장소가 없어요.':'해당 조건에 등록된 장소가 없어요.'}</Text>}
-          renderItem={({item})=><Pressable accessibilityRole="button" accessibilityLabel={item.sub+' '+item.name} style={st.result} onPress={()=>{if(mode==='찜한 장소')setCategory('전체');pick(item.kind,item.id);}}>
+          renderItem={({item})=><Pressable accessibilityRole="button" accessibilityLabel={item.sub+' '+item.name} style={st.result} onPress={()=>{if(item.kind==='place'&&!spotById.has(item.id)){router.push({pathname:'/place/[id]',params:{id:item.id,from:'map'}});return;}if(mode==='찜한 장소')setCategory('전체');pick(item.kind,item.id);}}>
             <View style={st.flex}><Text style={st.meta}>{item.sub}</Text><Text style={st.name}>{item.name}</Text></View><Text style={st.glass}>›</Text></Pressable>}/>
         {mode==='여행 지도'&&<Action label="지도로 돌아가기" onPress={()=>{Keyboard.dismiss();setLookup(null);setQuery('');}}/>}
       </View>}

@@ -1,7 +1,7 @@
 import { places, regions } from './catalog.ts';
 import type { Review, Target } from './review-model.ts';
 
-export type FeedReview = Review & {target:Target; sample?:boolean};
+export type FeedReview = Review & {target:Target; sample?:boolean;placeName?:string};
 export const destinations = [
   ...regions.map(region => ({target:{type:'region',id:region.id} as Target, name:region.name, area:region.area})),
   ...places.map(place => ({target:{type:'place',id:place.id} as Target, name:place.name, area:regions.find(region => region.id === place.region)!.name})),

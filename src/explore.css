@@ -1,0 +1,2 @@
+/* Keep the reader on the same card when the loading footer moves down. */
+[data-testid="discovery-list"] { overflow-anchor: none; }
