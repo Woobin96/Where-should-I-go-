@@ -7,6 +7,7 @@
     "icon": "./assets/icon.png",
     "plugins": [
       "expo-router",
+      ["expo-image-picker", {"photosPermission":"오류 제보에 첨부할 사진을 선택할 때 사용합니다.","cameraPermission":false,"microphonePermission":false}],
       ["expo-location",{"locationWhenInUsePermission":"내 위치를 여행 지도에서 확인할 때 사용합니다."}],
       ["expo-splash-screen", {"backgroundColor":"#2D232E","image":"./assets/mark.png","imageWidth":128}]
     ],
@@ -14,7 +15,7 @@
     "ios": {"bundleIdentifier":"kr.eodigaji.app","buildNumber":"2"},
     "android": {
       "package": "kr.eodigaji.app",
-      "versionCode": 7,
+      "versionCode": 8,
       "adaptiveIcon": {"foregroundImage":"./assets/mark.png","backgroundColor":"#2D232E"}
     },
     "web": {"bundler":"metro","favicon":"./assets/icon.png"}

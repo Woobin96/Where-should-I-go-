@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/android-apk.yml', 'app/**', 'src/**', 'assets/**', 'app.json', 'package*.json', 'metro.config.js', 'scripts/build-map.cjs', 'tests/android-map.py']
+    paths: ['.github/workflows/android-apk.yml', 'app/**', 'src/**', 'assets/**', 'docs/*.json', 'app.json', 'package*.json', 'metro.config.js', 'scripts/build-map.cjs', 'tests/android-map.py']
 
 permissions:
   contents: read
@@ -39,6 +39,20 @@ jobs:
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$signer" verify eodigaji.apk
           unzip -Z1 eodigaji.apk | grep -Fx assets/index.android.bundle
+      - name: Read version metadata from the signed APK
+        id: version
+        run: |
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          code=$("$analyzer" manifest version-code eodigaji.apk)
+          name=$("$analyzer" manifest version-name eodigaji.apk)
+          [[ "$code" =~ ^[0-9]+$ && "$name" =~ ^[a-zA-Z0-9.+_-]+$ ]]
+          echo "artifact=android-version-$code-$name" >> "$GITHUB_OUTPUT"
+          printf '%s (%s)\n' "$name" "$code" > android-version.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.version.outputs.artifact }}
+          path: android-version.txt
+          retention-days: 30
       - uses: actions/upload-artifact@v7
         with:
           archive: false

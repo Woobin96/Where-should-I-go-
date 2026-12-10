@@ -107,6 +107,18 @@ npm run web -- --localhost --port 8093
 
 웹 서버를 켜둔 상태에서 별도 터미널에서 `node tests/browser.cjs`를 실행합니다. 탐색 전용 검사는 같은 주소를 환경변수 `EODIGAJI_WEB_URL`에 지정해 `node tests/explore-browser.cjs`로 실행합니다. 390px Chrome에서 오프라인 페이지 추가, 상세와 GNB 복귀 위치, 검색·필터·새로고침·찜을 검증합니다.
 
+### 내 계정의 앱 정보
+
+홈에서 로그인하거나 데모 계정으로 시작한 뒤 **내 계정 → 로그아웃 아래 앱 정보**로 이동합니다. Android 설치본은 패키지의 versionName과 versionCode, iOS 설치본은 번들의 버전과 빌드 번호를 오프라인으로 표시합니다. 웹과 Expo Go에는 미리보기임을 표시합니다.
+
+Android 업데이트는 버튼을 눌렀을 때 GitHub Actions의 main 브랜치에서 가장 최근에 성공한 Android APK 워크플로를 조회합니다. 같은 실행의 APK와 패키지에서 읽은 버전 메타데이터가 모두 유효해야 비교하며, versionCode가 더 크면 APK 다운로드를 안내합니다. 아티팩트는 30일 보관되며 다운로드에 GitHub 로그인이 필요할 수 있습니다. 배포 전 Android 빌드 번호는 app.json에서 올립니다.
+
+서비스 이용약관과 개인정보 처리방침의 원문은 docs/service-terms.json과 docs/privacy.json입니다. 오프라인에서는 설치본에 포함된 문서를 읽고, ‘최신 문서 조회’로 main에 공개된 내용을 확인합니다. 오픈소스 목록과 고지문은 설치된 npm 운영 의존성에서 가져옵니다. 의존성 변경 후 `node scripts/build-licenses.cjs`로 갱신합니다.
+
+오류 제보 화면은 본문, 앱 버전, 빌드 번호, OS, 모델, 선택한 사진을 보여줍니다. 사용자가 확인하고 동의하면 ZIP 파일을 공유하거나 웹에서 저장합니다. 사진은 JPEG로 다시 인코딩합니다. GitHub Issues에 제보하려면 사용자가 공개 문의를 열어 파일을 직접 첨부합니다.
+
+계정 기능 검증에는 `npm run typecheck`, `npm test`, 웹 서버 실행 후 `node tests/account-browser.cjs`를 사용합니다. Android 워크플로는 네트워크를 끈 에뮬레이터에서 화면에 표시된 값과 설치 패키지 정보를 대조하고 업데이트 확인 실패 안내를 검사합니다.
+
 ### 미확인 항목
 
 - iOS·Android 실기기에서 Expo Go 실행, 지도 앱 전환, 앱 종료 후 네이티브 저장소 복구, 시스템 글자 확대와 VoiceOver·TalkBack 동작.

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Image, Text, TextInput, View, StyleSheet } from 'react-native';
 import { useAccount } from '../src/account';
+import { AppInformation } from '../src/app-info/section';
 import { supabase, isDemo } from '../src/review-store';
 import { Button, colors, Copy, Heading, Page, s } from '../src/ui';
 
@@ -38,7 +39,7 @@ export default function Login() {
     } catch {setMessage('완료하지 못했어요. 다시 시도해 주세요.');}
     finally {pending.current=false;setBusy(false);}
   }
-  return <Page top>
+  return <Page top bottom={signed}>
     <View style={styles.hero}>
       <Image source={require('../assets/mark.png')} style={styles.mark} accessible={false}/>
       <Text style={styles.wordmark}>어디가지?</Text>
@@ -51,6 +52,7 @@ export default function Login() {
     {signed ? <View style={s.group}>
       <Button label="여행 계속하기" onPress={finish}/>
       <Button quiet label="로그아웃" disabled={busy} onPress={() => void submit('logout')}/>
+      <AppInformation/>
     </View> : <View style={s.group}>
       {isDemo ? <Button label="데모 계정으로 시작" disabled={busy || !account.ready} onPress={() => void submit('demo')}/> : <>
         <Text style={s.eyebrow}>이메일</Text>

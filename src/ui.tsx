@@ -4,8 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Region } from './catalog';
 
 export const colors = {paper:'#F1F0EA', ink:'#2D232E', primary:'#2D232E', muted:'#534B52', line:'#AAA39E', pale:'#E0DDCF', charcoal:'#474448'};
-export function Page({children,top = false}: {children: ReactNode; top?:boolean}) {
-  return <SafeAreaView edges={top ? ['top','left','right'] : ['left','right']} style={s.safe}>
+export function Page({children,top = false,bottom = false}: {children: ReactNode; top?:boolean; bottom?:boolean}) {
+  return <SafeAreaView edges={{top:top?'additive':'off',left:'additive',right:'additive',bottom:bottom?'additive':'off'}} style={s.safe}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.scroll}>
       <View style={s.page}>{children}</View>
     </ScrollView>
