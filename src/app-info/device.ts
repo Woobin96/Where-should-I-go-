@@ -8,7 +8,7 @@ import type { BuildInfo, Diagnostics } from './model';
 const kind = Platform.OS === 'web' ? 'web' : Constants.executionEnvironment === ExecutionEnvironment.StoreClient ? 'preview' : 'installed';
 export const installation: BuildInfo = {
   kind,
-  version:kind === 'installed' ? Application.nativeApplicationVersion : (Constants.expoConfig?.version ?? config.expo.version),
+  version:kind === 'installed' ? Application.nativeApplicationVersion : config.expo.version,
   build:kind === 'installed' ? Application.nativeBuildVersion : null,
 };
 export function diagnostics(): Diagnostics {
