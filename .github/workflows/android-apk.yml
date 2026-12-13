@@ -68,7 +68,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: eodigaji.apk
-      - name: Test offline map and drawer on Android
+      - name: Test account, discovery and map offline on Android
         timeout-minutes: 14
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
@@ -87,6 +87,15 @@ jobs:
           adb shell wm density 360
           adb shell input keyevent 82
           adb install eodigaji.apk
+          # The emulator can route traffic over virtual Ethernet when Wi-Fi and data are off.
+          # Deny external traffic only for this installed app in the disposable emulator.
+          adb root
+          adb wait-for-device
+          app_uid=$(adb shell cmd package list packages -U kr.eodigaji.app | sed -n 's/^package:kr.eodigaji.app uid:\([0-9]*\).*/\1/p')
+          [[ "$app_uid" =~ ^[0-9]+$ ]]
+          for family in -4 -6; do
+            adb shell ip "$family" rule add priority 1 uidrange "$app_uid-$app_uid" unreachable
+          done
           python3 tests/android-map.py
       - name: Diagnose Android test failure
         if: failure()
