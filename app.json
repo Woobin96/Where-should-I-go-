@@ -2,7 +2,7 @@
   "expo": {
     "name": "어디가지?",
     "slug": "eodigaji",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "scheme": "eodigaji",
     "icon": "./assets/icon.png",
     "plugins": [
@@ -15,7 +15,8 @@
     "ios": {"bundleIdentifier":"kr.eodigaji.app","buildNumber":"2"},
     "android": {
       "package": "kr.eodigaji.app",
-      "versionCode": 8,
+      "versionCode": 9,
+      "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"],
       "adaptiveIcon": {"foregroundImage":"./assets/mark.png","backgroundColor":"#2D232E"}
     },
     "web": {"bundler":"metro","favicon":"./assets/icon.png"}

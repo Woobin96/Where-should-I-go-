@@ -1,6 +1,7 @@
 """Smoke test the installed release APK on a disposable, offline Android emulator."""
 import re
 import subprocess
+import sys
 import time
 import xml.etree.ElementTree as ET
 
@@ -37,6 +38,35 @@ adb("shell", "svc", "wifi", "disable")
 adb("shell", "svc", "data", "disable")
 adb("shell", "am", "start", "-n", "kr.eodigaji.app/.MainActivity")
 tap("데모 계정으로 시작", True)
+upgrade = "--upgrade" in sys.argv
+
+
+def scroll_down():
+    adb("shell", "input", "swipe", 525, 1650, 525, 400, 400)
+
+
+if upgrade:
+    tap("자연", True)
+    tap("여행지 보기", True)
+    tap("안목해변 찜하기", True)
+    locate("안목해변 찜 취소", True)
+    tap("안목해변 상세 보기", True)
+    locate("장소 방문 후기", True)
+    scroll_down()
+    tap("데모 후기 작성", True)
+    time.sleep(0.5)
+    scroll_down()
+    tap("5점", True)
+    tap("후기 본문", True)
+    adb("shell", "input", "text", "UpgradeCheck")
+    adb("shell", "input", "keyevent", 4)
+    scroll_down()
+    tap("후기 저장", True)
+    locate("UpgradeCheck", True)
+    adb("shell", "am", "force-stop", "kr.eodigaji.app")
+    adb("install", "-r", "eodigaji.apk")
+    adb("shell", "am", "start", "-n", "kr.eodigaji.app/.MainActivity")
+
 package = adb("shell", "dumpsys", "package", "kr.eodigaji.app")
 installed_name = re.search(r"versionName=(\S+)", package).group(1)
 installed_code = re.search(r"versionCode=(\d+)", package).group(1)
@@ -65,8 +95,14 @@ print(f"Verified installed version {installed_name} ({installed_code}) and offli
 tap("자연", True)
 tap("여행지 보기", True)
 locate("안목해변 상세 보기", True)
+if upgrade:
+    locate("안목해변 찜 취소", True)
 tap("안목해변 상세 보기", True)
 locate("장소 방문 후기", True)
+if upgrade:
+    scroll_down()
+    locate("UpgradeCheck", True)
+    print("Upgrade retained demo sign-in, saved place and written review.")
 adb("shell", "input", "keyevent", 4)
 locate("여행지명 검색", True)
 tap("‹ 홈", True)

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, {Path} from 'react-native-svg';
-import { Button, Copy, External, Label, colors, s } from '../ui';
+import { Button, Copy, Label, colors, s } from '../ui';
+import { InstallUpdate } from './install-update';
 import { installation } from './device';
 import { describeVersion, lookupAndroidUpdate } from './model';
 import { LicenseList, Policy } from './documents';
@@ -19,7 +20,7 @@ const rows = {
 type Row = keyof typeof rows;
 function UpdatePanel() {
   const [round,setRound] = useState(0);
-  const [result,setResult] = useState<{message:string;url?:string}>();
+  const [result,setResult] = useState<Awaited<ReturnType<typeof lookupAndroidUpdate>>>();
   const [failed,setFailed] = useState(false);
   const supported = Platform.OS==='android' && installation.kind==='installed';
   useEffect(()=>{
@@ -34,8 +35,7 @@ function UpdatePanel() {
   },[round,supported]);
   if(!supported) return <Copy>{installation.kind==='preview'?'Expo Go에서는 설치된 어디가지? APK의 버전을 비교할 수 없어요.':Platform.OS==='web'?'웹에서는 설치된 APK의 업데이트를 확인할 수 없어요.':'이 플랫폼의 배포 채널은 아직 설정되지 않았어요.'}</Copy>;
   return <View style={s.group}><Text accessibilityLiveRegion="polite" style={s.copy}>{failed?'업데이트를 확인하지 못했어요. 네트워크 연결을 확인하고 다시 시도해 주세요.':result?.message ?? 'Android 배포 버전을 확인하고 있어요.'}</Text>
-    {result?.url && <External label="새 APK 받기" url={result.url}/>}
-    {(failed || result) && <Button quiet label="다시 확인" onPress={()=>setRound(value=>value+1)}/>}</View>;
+    {result?.apk ? <InstallUpdate apk={result.apk}/> : (failed || result) && <Button quiet label="다시 확인" onPress={()=>setRound(value=>value+1)}/>}</View>;
 }
 
 export function AppInformation() {

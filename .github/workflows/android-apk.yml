@@ -10,6 +10,8 @@ permissions:
 
 jobs:
   build:
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
@@ -47,6 +49,7 @@ jobs:
           name=$("$analyzer" manifest version-name eodigaji.apk)
           [[ "$code" =~ ^[0-9]+$ && "$name" =~ ^[a-zA-Z0-9.+_-]+$ ]]
           echo "artifact=android-version-$code-$name" >> "$GITHUB_OUTPUT"
+          echo "tag=android-$code-$name" >> "$GITHUB_OUTPUT"
           printf '%s (%s)\n' "$name" "$code" > android-version.txt
       - uses: actions/upload-artifact@v7
         with:
@@ -60,6 +63,9 @@ jobs:
           if-no-files-found: error
           retention-days: 30
   map-test:
+    permissions:
+      contents: read
+      actions: read
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 18
@@ -68,6 +74,16 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: eodigaji.apk
+      - name: Download previous APK for upgrade test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view >/dev/null 2>&1; then
+            gh release download --pattern eodigaji.apk --output previous.apk
+          else
+            gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16704185403/zip > previous.apk
+            echo "b9d79f4b387ae2e6a5d5621000e02abb8f0fbaa673d09ea2b597bca755f5863a  previous.apk" | sha256sum -c -
+          fi
       - name: Test account, discovery and map offline on Android
         timeout-minutes: 14
         run: |
@@ -86,7 +102,7 @@ jobs:
           adb shell wm size 1080x2200
           adb shell wm density 360
           adb shell input keyevent 82
-          adb install eodigaji.apk
+          adb install previous.apk
           # The emulator can route traffic over virtual Ethernet when Wi-Fi and data are off.
           # Deny external traffic only for this installed app in the disposable emulator.
           adb root
@@ -96,10 +112,34 @@ jobs:
           for family in -4 -6; do
             adb shell ip "$family" rule add priority 1 uidrange "$app_uid-$app_uid" unreachable
           done
-          python3 tests/android-map.py
+          python3 tests/android-map.py --upgrade
       - name: Diagnose Android test failure
         if: failure()
         run: |
           tail -40 /tmp/map-emulator.log || true
           "$ANDROID_HOME/platform-tools/adb" logcat -d -s ReactNativeJS chromium AndroidRuntime | tail -90 || true
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: [build, map-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: android-public-release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: eodigaji.apk
+      - name: Publish verified APK for anonymous download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          latest=$(gh api "repos/$GH_REPO/releases" --jq '[.[] | select(.draft == false and .prerelease == false) | .tag_name | select(startswith("android-")) | split("-")[1] | tonumber] | max // 0')
+          code=$(echo "$TAG" | cut -d- -f2)
+          if (( code <= latest )); then
+            echo "Build already published. Increase versionCode for a new release."
+            exit 0
+          fi
+          gh release create "$TAG" eodigaji.apk --latest --target "$GITHUB_SHA" --title "어디가지? $TAG" --notes "Android 테스트용 APK입니다. 기존 앱 위에 업데이트하세요."
 
