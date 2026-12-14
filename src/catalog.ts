@@ -1,3 +1,5 @@
+import { colors } from './theme.ts';
+
 export const durations = ['당일치기', '1박 2일'] as const;
 export const transports = ['자차', '대중교통'] as const;
 export const moods = ['바다', '자연', '먹거리', '체험'] as const;
@@ -31,11 +33,11 @@ export type Place = {
 };
 
 export const regions: Region[] = [
-  {id:'wonju',name:'원주',area:'중앙동 시장 골목',intro:'옛 관청의 돌담을 지나 시장 골목으로. 중앙시장 2층에는 공방과 카페가 모여 있어요.',durations:['당일치기'],transports, moods:['먹거리','체험'],course:['gamyeong','wonju-market','miro-cafe'],palette:['#E0DDCF','#534B52','#2D232E']},
-  {id:'gangneung',name:'강릉',area:'안목·송정 해안',intro:'바다 가까이 걷다가 커피 향을 따라 잠깐 쉬어가세요. 안목에서 송정 쪽으로 해안 산책을 이어갈 수 있어요.',durations:['당일치기'],transports,moods:['바다','자연','먹거리'],course:['anmok','makguksu','coffee-street'],palette:['#E0DDCF','#534B52','#474448']},
-  {id:'jeonju',name:'전주',area:'한옥마을 교동',intro:'기와지붕 사이 골목을 걷고, 칼국수 한 그릇과 전통 공예를 함께 즐기는 코스예요.',durations,transports,moods:['먹거리','체험'],course:['gyeonggijeon','veteran','craft'],palette:['#E0DDCF','#474448','#2D232E']},
-  {id:'gunsan',name:'군산',area:'내항·월명동',intro:'내항을 따라 근대 건축과 영화 속 골목을 만나요. 중식당과 오래된 빵집도 같은 권역에 있어요.',durations:['당일치기'],transports,moods:['먹거리','체험'],course:['modern-museum','binhaewon','iseongdang'],palette:['#E0DDCF','#534B52','#474448']},
-  {id:'gyeongju',name:'경주',area:'황남동 · 대릉원과 황리단길',intro:'고분 사이를 걷고 황리단길의 카페에서 쉬어가세요. 교촌까지 이어서 한옥 골목도 둘러볼 수 있어요.',durations,transports,moods:['먹거리','체험'],course:['daereungwon','hwangnambbang','no-words'],palette:['#E0DDCF','#534B52','#2D232E']},
+  {id:'wonju',name:'원주',area:'중앙동 시장 골목',intro:'옛 관청의 돌담을 지나 시장 골목으로. 중앙시장 2층에는 공방과 카페가 모여 있어요.',durations:['당일치기'],transports, moods:['먹거리','체험'],course:['gamyeong','wonju-market','miro-cafe'],palette:[colors.land,colors.boundary,colors.primary]},
+  {id:'gangneung',name:'강릉',area:'안목·송정 해안',intro:'바다 가까이 걷다가 커피 향을 따라 잠깐 쉬어가세요. 안목에서 송정 쪽으로 해안 산책을 이어갈 수 있어요.',durations:['당일치기'],transports,moods:['바다','자연','먹거리'],course:['anmok','makguksu','coffee-street'],palette:[colors.sea,colors.visited,colors.primary]},
+  {id:'jeonju',name:'전주',area:'한옥마을 교동',intro:'기와지붕 사이 골목을 걷고, 칼국수 한 그릇과 전통 공예를 함께 즐기는 코스예요.',durations,transports,moods:['먹거리','체험'],course:['gyeonggijeon','veteran','craft'],palette:[colors.sand,colors.boundary,colors.primary]},
+  {id:'gunsan',name:'군산',area:'내항·월명동',intro:'내항을 따라 근대 건축과 영화 속 골목을 만나요. 중식당과 오래된 빵집도 같은 권역에 있어요.',durations:['당일치기'],transports,moods:['먹거리','체험'],course:['modern-museum','binhaewon','iseongdang'],palette:[colors.sea,colors.boundary,colors.muted]},
+  {id:'gyeongju',name:'경주',area:'황남동 · 대릉원과 황리단길',intro:'고분 사이를 걷고 황리단길의 카페에서 쉬어가세요. 교촌까지 이어서 한옥 골목도 둘러볼 수 있어요.',durations,transports,moods:['먹거리','체험'],course:['daereungwon','hwangnambbang','no-words'],palette:[colors.tint,colors.visited,colors.primary]},
 ];
 
 const wonjuMap = 'https://www.gangwon.to/page/gwtour2022/images/map/tourmap_02.pdf#page=2';

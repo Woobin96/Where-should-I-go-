@@ -7,8 +7,8 @@ import {sorts,themes,type Criteria} from './discovery-query';
 import {Button,colors,Label,s} from './ui';
 
 export function Chip({label,chosen=false,press,a11y}:{label:string;chosen?:boolean;press:()=>void;a11y?:string}){
-  return <Pressable accessibilityRole="button" accessibilityLabel={a11y??label} accessibilityState={{selected:chosen}} onPress={press} style={[st.chip,chosen&&st.chosen]}>
-    <Text style={[st.text,chosen&&{color:'white'}]}>{label}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={a11y??label} accessibilityState={{selected:chosen}} onPress={press} style={[s.chip,chosen&&s.selected]}>
+    <Text style={[s.chipText,chosen&&s.selectedText]}>{label}</Text></Pressable>;
 }
 export function ExploreFilters({initial,apply,cancel}:{initial:Criteria;apply:(q:Criteria)=>void;cancel:()=>void}){
   const [q,set]=useState(initial),[more,setMore]=useState<string[]>([]);
@@ -32,7 +32,7 @@ export function ExploreFilters({initial,apply,cancel}:{initial:Criteria;apply:(q
 }
 const st=StyleSheet.create({
   screen:{flex:1,backgroundColor:colors.paper},top:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:14},
-  body:{gap:13,padding:18,maxWidth:720,width:'100%',alignSelf:'center'},bottom:{padding:12},chip:{minHeight:40,paddingVertical:7,paddingHorizontal:12,justifyContent:'center',borderWidth:1,borderColor:colors.pale,borderRadius:16,backgroundColor:'#FAF9F5'},
-  chosen:{backgroundColor:colors.ink},text:{fontSize:14,color:colors.muted},
+  body:{gap:13,padding:18,maxWidth:720,width:'100%',alignSelf:'center'},bottom:{padding:12},
+  text:{fontSize:14,color:colors.muted},
 });
 

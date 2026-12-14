@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Image, Platform, Pressable, Text, View } from 'react-native';
 import * as Picker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import { Button, Copy, External, Label, s } from '../ui';
+import { Field, Button, Copy, External, Label, s } from '../ui';
 import { diagnostics } from './device';
 import { exportReport } from './export-report';
 import { projectUrl, reportText } from './model';
@@ -44,7 +44,7 @@ export function ReportForm() {
   }
   return <View style={s.group}>
     <Copy>어느 화면에서 어떤 문제가 생겼나요? 이름이나 연락처는 적지 않아도 돼요.</Copy>
-    <TextInput accessibilityLabel="오류 발생 내용" value={body} editable={!busy} onChangeText={v=>{setBody(v);resetConsent();}} multiline maxLength={4000}
+    <Field accessibilityLabel="오류 발생 내용" value={body} editable={!busy} onChangeText={v=>{setBody(v);resetConsent();}} multiline maxLength={4000}
       placeholder="예) 지도에서 지역을 누르면 화면이 닫혀요." style={[s.input,{minHeight:110,textAlignVertical:'top'}]}/>
     <Label>함께 첨부할 정보</Label>
     <Copy>{['앱 버전  '+info.version,'빌드 번호  '+info.build,'OS 버전  '+info.os,'단말 모델  '+info.model].join('\n')}</Copy>

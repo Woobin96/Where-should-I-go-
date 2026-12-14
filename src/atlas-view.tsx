@@ -1,3 +1,5 @@
+import { colors } from './theme';
+import type { CSSProperties } from 'react';
 import { useEffect,useRef,useState } from 'react';
 import type * as Leaflet from 'leaflet';
 import type { FeatureCollection } from 'geojson';
@@ -7,6 +9,8 @@ import provinces from '../assets/map/provinces.json';
 import districts from '../assets/map/districts.json';
 import { courses } from './courses';
 import { spots, spotById, districtById, type Camera, type Filter, type Focus } from './atlas-data';
+
+const mapStyle=Object.fromEntries(Object.entries(colors).map(([name,color])=>['--'+name,color])) as CSSProperties;
 
 export type MapProps={
   category:Filter; focus:Focus|null; initial:Camera|null; selected:string; visited:string[];
@@ -50,7 +54,7 @@ export default function AtlasView(props:MapProps){
     if(initial)map.setView([initial.lat,initial.lng],initial.zoom);else home();
     const areaBounds=new Map<string,Leaflet.LatLngBounds>();
     function polygons(data:FeatureCollection,level:'district'|'province'){
-      return L.geoJSON(data,{style:{color:'#8EAB99',weight:1,fillColor:'#E3EADC',fillOpacity:0.95},
+      return L.geoJSON(data,{style:{color:colors.boundary,weight:1,fillColor:colors.land,fillOpacity:0.95},
         onEachFeature(f,layer){
           const id=String(f.properties.id??f.properties.name);
           areaBounds.set(id,(layer as Leaflet.Polygon).getBounds());
@@ -90,9 +94,9 @@ export default function AtlasView(props:MapProps){
       if(z<11&&map.hasLayer(streets))streets.remove();
       if(detail && !map.hasLayer(districtsLayer))districtsLayer.addTo(map);
       if(!detail && map.hasLayer(districtsLayer))map.removeLayer(districtsLayer);
-      provincesLayer.setStyle(f=>({fillColor:visited.includes(f?.properties.name)?'#A8CAAD':'#DBE8D5'}));
+      provincesLayer.setStyle(f=>({fillColor:visited.includes(f?.properties.name)?colors.visited:colors.province}));
       const selectedDistrict=spotById.get(selected)?.district??selected;
-      districtsLayer.setStyle(f=>({fillColor:f?.properties.id===selectedDistrict?'#A6CEAE':'#E1EBDA',color:'#94AA97'}));
+      districtsLayer.setStyle(f=>({fillColor:f?.properties.id===selectedDistrict?colors.visited:colors.land,color:colors.boundary}));
       provincesLayer.bringToBack();
       const all=spots.filter(p=>category==='전체'||p.category===category);
       const visible=map.getBounds().pad(0.08);
@@ -107,27 +111,27 @@ export default function AtlasView(props:MapProps){
           // Reserve one label-width per province so metropolitan areas are selectable on a phone.
           for(let dx=-4;dx<=4;dx++)for(let dy=-6;dy<=6;dy++){
             const point=L.point(origin.x+dx*18,origin.y+dy*12);
-            if(point.x<27||point.x>size.x-27||point.y<42||point.y>size.y-14)continue;
-            if(point.x>size.x-70&&point.y>size.y-146)continue;
+            if(point.x<27||point.x>size.x-27||point.y<68||point.y>size.y-28)continue;
+            if(point.x>size.x-84&&point.y>size.y-174)continue;
             if(labels.some(old=>Math.abs(old.x-point.x)<52&&Math.abs(old.y-point.y)<23))continue;
             const cost=point.distanceTo(origin);
             if(cost<distance){best=point;distance=cost;}
           }
           labels.push(best);
           const end=map.containerPointToLatLng(best);
-          if(distance>8&&Number.isFinite(distance))L.polyline([pos,end],{interactive:false,color:'#719280',weight:1}).addTo(pins);
-          marker([end.lat,end.lng],province+' '+count,province+' 지역 '+count+'곳','province',()=>void latest.current.onPick('province',province));
+          if(distance>8&&Number.isFinite(distance))L.polyline([pos,end],{interactive:false,color:colors.boundary,weight:1}).addTo(pins);
+          marker([end.lat,end.lng],province+' '+count,province+' 지역 '+count+'곳',selected===province?'province picked':'province',()=>void latest.current.onPick('province',province));
         }
       }else if(z<11){
         for(const c of courses){
           const local=all.filter(p=>p.district===c.id);
           if(!local.length)continue;
           const pos:Leaflet.LatLngTuple=[local[0].lat,local[0].lng];
-          if(visible.contains(pos))marker(pos,c.name+' '+local.length,c.id+' 지도 핀','district',()=>void latest.current.onPick('district',c.id));
+          if(visible.contains(pos))marker(pos,c.name+' '+local.length,c.id+' 지도 핀',selected===c.id?'district picked':'district',()=>void latest.current.onPick('district',c.id));
         }
       }else{
         const course=category==='전체'?districtById.get(selected):undefined;
-        if(course)L.polyline(course.stops.map(s=>[s.lat,s.lng]),{pane:'courseLines',interactive:false,color:'#437456',dashArray:'5 5',weight:3}).addTo(pins);
+        if(course)L.polyline(course.stops.map(s=>[s.lat,s.lng]),{pane:'courseLines',interactive:false,color:colors.primary,dashArray:'5 5',weight:3}).addTo(pins);
         const bins=new Map<string,typeof all>();
         for(const p of all){
           if(!visible.contains([p.lat,p.lng]))continue;
@@ -154,7 +158,7 @@ export default function AtlasView(props:MapProps){
       if(f.kind==='country'){home();return;}
       if(f.kind==='location' && f.lat!==undefined && f.lng!==undefined){
         location?.remove();
-        location=L.circleMarker([f.lat,f.lng],{pane:'courseLines',interactive:false,radius:8,color:'#fff',weight:3,fillColor:'#2264C4',fillOpacity:1}).addTo(map);
+        location=L.circleMarker([f.lat,f.lng],{pane:'courseLines',interactive:false,radius:8,color:colors.surface,weight:3,fillColor:colors.location,fillOpacity:1}).addTo(map);
         map.setView([f.lat,f.lng],13,{animate:false});return;
       }
       if(f.kind==='province' && f.id){
@@ -173,7 +177,7 @@ export default function AtlasView(props:MapProps){
   },[laidOut]);
   useEffect(()=>{redraw.current();},[props.category,props.selected,props.visited]);
   useEffect(()=>{if(laidOut&&props.focus)go.current(props.focus);},[props.focus?.seq,laidOut]);
-  return <div className="travel-atlas" data-zoom={zoom}>
+  return <div className="travel-atlas" style={mapStyle} data-zoom={zoom}>
     <div className="atlas-canvas" ref={root} role="region" aria-label="대한민국 전국 여행 지도"/>
     <div className="atlas-controls">
       <button aria-label="지도 확대" onClick={()=>mapRef.current?.zoomIn()}>＋</button>

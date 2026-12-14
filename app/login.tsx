@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Image, Text, TextInput, View, StyleSheet } from 'react-native';
+import { Image, Text, View, StyleSheet } from 'react-native';
 import { useAccount } from '../src/account';
 import { AppInformation } from '../src/app-info/section';
 import { supabase, isDemo } from '../src/review-store';
-import { Button, colors, Copy, Heading, Page, s } from '../src/ui';
+import { Field, Button, colors, Copy, Heading, Page, s } from '../src/ui';
 
 export default function Login() {
   const account = useAccount();
@@ -39,11 +39,11 @@ export default function Login() {
     } catch {setMessage('완료하지 못했어요. 다시 시도해 주세요.');}
     finally {pending.current=false;setBusy(false);}
   }
-  return <Page top bottom={signed}>
+  return <Page top bottom>
     <View style={styles.hero}>
       <Image source={require('../assets/mark.png')} style={styles.mark} accessible={false}/>
       <Text style={styles.wordmark}>어디가지?</Text>
-      <Text style={styles.subtitle}>이번엔 어디로 떠날까요?</Text>
+      <Text style={styles.subtitle}>고민은 짧게, 여행은 길게.</Text>
     </View>
     <View style={s.group}>
       <Heading>{signed ? '내 계정' : signup ? '회원가입' : '로그인'}</Heading>
@@ -56,9 +56,9 @@ export default function Login() {
     </View> : <View style={s.group}>
       {isDemo ? <Button label="데모 계정으로 시작" disabled={busy || !account.ready} onPress={() => void submit('demo')}/> : <>
         <Text style={s.eyebrow}>이메일</Text>
-        <TextInput accessibilityLabel="이메일" placeholder="name@example.com" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" style={s.input} value={email} onChangeText={setEmail}/>
+        <Field invalid={!!message && message.includes("확인해")} accessibilityLabel="이메일" placeholder="name@example.com" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" style={s.input} value={email} onChangeText={setEmail}/>
         <Text style={s.eyebrow}>비밀번호</Text>
-        <TextInput accessibilityLabel="비밀번호" placeholder="비밀번호 입력" secureTextEntry autoComplete={signup ? 'new-password' : 'current-password'} style={s.input} value={password} onChangeText={setPassword}/>
+        <Field invalid={!!message && message.includes("확인해")} accessibilityLabel="비밀번호" placeholder="비밀번호 입력" secureTextEntry autoComplete={signup ? 'new-password' : 'current-password'} style={s.input} value={password} onChangeText={setPassword}/>
         <Button label={signup ? '가입하기' : '이메일로 로그인'} disabled={!email.trim() || !password || busy || !account.ready} onPress={() => void submit('email')}/>
         <Button quiet label={signup ? '로그인으로 돌아가기' : '새 계정 만들기'} disabled={busy} onPress={() => {setSignup(!signup);setMessage('');}}/>
       </>}
@@ -68,8 +68,8 @@ export default function Login() {
   </Page>;
 }
 const styles=StyleSheet.create({
-  hero:{backgroundColor:'#244C40',padding:25,borderRadius:25,alignItems:'flex-start',gap:6},
-  mark:{width:55,height:55,marginBottom:18},wordmark:{fontSize:35,fontWeight:'900',letterSpacing:-1.8,color:colors.paper},
-  subtitle:{color:'#E4EDE5',fontSize:16},
+  hero:{backgroundColor:colors.primary,padding:24,borderRadius:20,alignItems:'flex-start',gap:6},
+  mark:{width:68,height:68,marginLeft:-14,marginBottom:8},wordmark:{fontSize:32,fontWeight:'700',letterSpacing:-1.8,color:colors.paper},
+  subtitle:{color:colors.paper,fontSize:16},
 });
 

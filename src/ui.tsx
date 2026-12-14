@@ -3,7 +3,17 @@ import { AccessibilityInfo, Animated, Linking, Platform, Pressable, ScrollView, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Region } from './catalog';
 
-export const colors = {paper:'#F1F0EA', ink:'#2D232E', primary:'#2D232E', muted:'#534B52', line:'#AAA39E', pale:'#E0DDCF', charcoal:'#474448'};
+import { colors, controls, shape, space, type } from './theme';
+import { TextInput as NativeInput, type TextInputProps } from 'react-native';
+export { colors } from './theme';
+
+export function Field({style,invalid,onFocus,onBlur,...props}:TextInputProps & {invalid?:boolean}) {
+  const [focused,setFocused]=useState(false);
+  return <NativeInput placeholderTextColor={colors.muted} {...props}
+    onFocus={event=>{setFocused(true);onFocus?.(event);}}
+    onBlur={event=>{setFocused(false);onBlur?.(event);}}
+    style={[style,{borderWidth:1,borderRadius:shape.field,borderColor:invalid?colors.error:focused?colors.primary:colors.line}]}/>;
+}
 export function Page({children,top = false,bottom = false}: {children: ReactNode; top?:boolean; bottom?:boolean}) {
   return <SafeAreaView edges={{top:top?'additive':'off',left:'additive',right:'additive',bottom:bottom?'additive':'off'}} style={s.safe}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.scroll}>
@@ -22,8 +32,8 @@ export function Label({children}: {children: ReactNode}) {
 }
 export function Button({label, onPress, quiet, disabled}: {label: string; onPress: () => void; quiet?: boolean; disabled?: boolean}) {
   return <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled}
-    onPress={onPress} style={({pressed}) => [s.button,quiet && s.quiet,(pressed || disabled) && s.dim]}>
-    <Text style={[s.buttonText,quiet && s.quietText]}>{label}</Text>
+    onPress={onPress} style={({pressed}) => [s.button,quiet && s.quiet,pressed && s.dim,disabled && {backgroundColor:colors.disabled,borderColor:colors.disabled}]}>
+    <Text style={[s.buttonText,quiet && s.quietText,disabled && {color:colors.disabledText}]}>{label}</Text>
   </Pressable>;
 }
 export function Chip({label, selected, onPress}: {label: string; selected: boolean; onPress: () => void}) {
@@ -67,28 +77,28 @@ export const s = StyleSheet.create({
   safe:{flex:1,backgroundColor:colors.paper},
   scroll:{paddingHorizontal:20,paddingTop:22,paddingBottom:34},
   page:{width:'100%',maxWidth:640,alignSelf:'center',gap:20},
-  group:{gap:9},
+  group:{gap:space.sm},
   row:{flexDirection:'row',flexWrap:'wrap',gap:8},
-  heading:{fontSize:38,fontWeight:'900',letterSpacing:-1.8,color:colors.ink},
-  label:{fontSize:20,fontWeight:'800',color:colors.ink},
-  copy:{fontSize:16,lineHeight:25,color:colors.muted},
-  eyebrow:{color:colors.primary,fontWeight:'800',fontSize:14},
-  card:{gap:12,padding:19,borderTopLeftRadius:4,borderTopRightRadius:25,borderBottomLeftRadius:18,borderBottomRightRadius:18,backgroundColor:'#FCFBF6',borderTopWidth:2,borderColor:colors.ink},
-  button:{minHeight:50,paddingVertical:12,paddingHorizontal:15,borderRadius:25,backgroundColor:colors.primary,alignItems:'center',justifyContent:'center'},
-  quiet:{backgroundColor:colors.pale},
-  buttonText:{fontSize:17,fontWeight:'800',color:'#fff',textAlign:'center'},
+  heading:{...type.display,letterSpacing:-1.2,color:colors.ink},
+  label:{...type.h3,color:colors.ink},
+  copy:{...type.large,lineHeight:25,color:colors.muted},
+  eyebrow:{...type.body,color:colors.primary,fontWeight:'600'},
+  card:{gap:space.md,padding:space.normal,borderRadius:shape.card,backgroundColor:colors.surface},
+  button:{minHeight:controls.button,paddingVertical:space.md,paddingHorizontal:space.normal,borderRadius:shape.button,backgroundColor:colors.primary,alignItems:'center',justifyContent:'center'},
+  quiet:{backgroundColor:colors.surface,borderWidth:1,borderColor:colors.primary},
+  buttonText:{...type.button,color:colors.paper,textAlign:'center'},
   quietText:{color:colors.primary},
-  chip:{minHeight:46,justifyContent:'center',borderWidth:1,borderColor:colors.line,borderRadius:24,paddingHorizontal:15,paddingVertical:9,backgroundColor:'#FAF9F5'},
+  chip:{minHeight:controls.touch,justifyContent:'center',borderWidth:1,borderColor:colors.line,borderRadius:shape.pill,paddingHorizontal:space.normal,paddingVertical:space.sm,backgroundColor:colors.surface},
   selected:{backgroundColor:colors.primary,borderColor:colors.primary},
-  chipText:{color:colors.ink,fontSize:15,fontWeight:'700'},
-  selectedText:{color:'#fff'},
+  chipText:{...type.body,color:colors.ink,fontWeight:'600'},
+  selectedText:{color:colors.paper},
   dim:{opacity:0.66},
-  landscape:{height:156,overflow:'hidden',borderRadius:23},
-  sun:{position:'absolute',top:18,right:'19%',width:54,height:54,borderRadius:30,backgroundColor:colors.paper},
+  landscape:{height:132,overflow:'hidden',borderRadius:shape.field},
+  sun:{position:'absolute',top:16,right:'19%',width:48,height:48,borderRadius:24,backgroundColor:colors.gold},
   ridge:{position:'absolute',width:'95%',height:160,top:79,left:'-10%',borderRadius:65},
   foreground:{position:'absolute',width:'90%',height:160,top:106,right:'-18%',borderRadius:70},
   wave:{position:'absolute',height:3,width:'35%',right:'14%',bottom:25,backgroundColor:colors.pale,borderRadius:6},
-  input:{borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:16,color:colors.ink,backgroundColor:'#FAF9F5',minHeight:48},
+  input:{borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:16,color:colors.ink,backgroundColor:colors.surface,minHeight:48},
 });
 
 

@@ -2,11 +2,14 @@ import { useCallback, useState } from 'react';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAccount } from '../src/account';
-import {activeExplore,startExplore,endExplore,ExploreScreen,icons} from '../src/explore-screen';
+import {activeExplore,startExplore,endExplore,ExploreScreen} from '../src/explore-screen';
 import {themes} from '../src/discovery-query';
 import { type FeedReview } from '../src/feed';
 import { destinationName, isDemo, listAllReviews } from '../src/review-store';
 import { colors, Copy, Label, Page, s } from '../src/ui';
+
+import { ThemeIcon, Icon } from '../src/icons';
+import { type } from '../src/theme';
 
 const featured = [
   {id:'gangneung',name:'강원 강릉',type:'안목해변 · 커피거리',photo:require('../assets/anmok.jpg')},
@@ -48,22 +51,29 @@ function Discovery({accountLabel,select}:{accountLabel:string;select:(theme:type
   const openCourse = (id:string) => router.push({pathname:'/course/[id]',params:{id,from:'home'}});
   return <Page top>
     <View style={st.line}>
-      <Text style={st.brand}>어디가지?</Text>
+      <View style={st.signature}>
+        <Image source={require('../assets/mark.png')} style={st.mark} accessible={false}/>
+        <Text style={st.brand}>어디가지?</Text>
+      </View>
       <Pressable accessibilityRole="button" onPress={()=>router.push('/login')} style={st.account}><Text style={st.accountText}>{accountLabel}</Text></Pressable>
     </View>
-    <View style={st.intro}><Text accessibilityRole="header" style={st.head}>이번엔 어디로 떠날까요?</Text>
-      <Copy>아직 정하지 못했다면, 우리가 골라드릴게요.</Copy></View>
     <View style={st.pick}>
-      <Text style={st.kicker}>DESTINATION PICK</Text>
-      <Text style={st.pickTitle}>고민은 그만, 떠나자!</Text>
-      <Text style={s.copy}>국내 어디든 새로운 여행지를 발견해 보세요.</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="랜덤 여행지 뽑기" onPress={()=>router.push({pathname:'/random',params:{roll:'1'}})} style={({pressed})=>[st.cta,pressed&&s.dim]}>
-        <Text style={st.ctaText}>⚄　랜덤 여행지 뽑기</Text>
+      <View style={st.scenery}>
+        <View style={st.copy}>
+          <Text style={st.kicker}>WHERE TO GO?</Text>
+          <Text accessibilityRole="header" accessibilityLabel="이번엔 어디로 떠날까요?" style={st.head}>{'이번엔 어디로\n떠날까요?'}</Text>
+        </View>
+        <View style={st.window}>
+          <Image source={require('../assets/anmok.jpg')} style={st.image} accessible={false}/>
+        </View>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="랜덤 여행지 뽑기" onPress={()=>router.push({pathname:'/random',params:{roll:'1'}})} style={({pressed})=>[s.button,st.cta,pressed&&s.dim]}>
+        <Icon name="dice" active size={22}/><Text style={st.ctaText}>랜덤 여행지 뽑기</Text>
       </Pressable>
     </View>
     <View style={s.group}><Label>어떤 여행을 원하세요?</Label>
       <View style={st.grid}>{themes.map(item => <Pressable key={item} accessibilityRole="button" accessibilityLabel={item} onPress={()=>select(item)} style={st.tile}>
-        <Text style={st.emoji}>{icons[item]}</Text><Text style={st.tileLabel}>{item}</Text>
+        <ThemeIcon name={item}/><Text style={st.tileLabel}>{item}</Text>
       </Pressable>)}</View>
     </View>
     <View style={s.group}>
@@ -87,7 +97,7 @@ function Discovery({accountLabel,select}:{accountLabel:string;select:(theme:type
       {reviewStatus==='loading' && <Copy>후기를 불러오는 중이에요.</Copy>}
       {reviews.map(r=><Pressable key={r.id} accessibilityRole="button" style={st.panel} onPress={()=>router.push({
         pathname:r.target.type==='place'?'/place/[id]':'/region/[id]',params:{id:r.target.id,from:'home'}})}>
-        <Text style={s.eyebrow}>{isDemo?'이 기기의 데모 후기':'공개 후기'} · ★ {r.rating}/5</Text>
+        <Text style={s.eyebrow}>{isDemo?'이 기기의 데모 후기':'공개 후기'} · <Text style={{color:colors.gold}}>★</Text> {r.rating}/5</Text>
         <Text style={st.strong}>{r.placeName??destinationName(r.target)}</Text><Text style={s.copy} numberOfLines={2}>{r.body}</Text>
       </Pressable>)}
     </View>
@@ -95,17 +105,26 @@ function Discovery({accountLabel,select}:{accountLabel:string;select:(theme:type
 }
 const st=StyleSheet.create({
   line:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:6},
-  brand:{fontSize:23,fontWeight:'900',letterSpacing:-1.4,color:colors.ink},account:{minHeight:44,justifyContent:'center',paddingHorizontal:14,borderRadius:22,backgroundColor:colors.pale},
-  accountText:{fontWeight:'700',color:colors.ink},intro:{gap:4},head:{fontSize:27,fontWeight:'900',letterSpacing:-1.3,color:colors.ink},
-  pick:{backgroundColor:'#DFEBDF',padding:20,borderRadius:22,gap:8},kicker:{fontSize:12,color:'#315F4D',fontWeight:'800',letterSpacing:1.4},
-  pickTitle:{fontSize:26,fontWeight:'900',color:'#173E31',letterSpacing:-1.1},cta:{minHeight:50,marginTop:7,alignItems:'center',justifyContent:'center',backgroundColor:'#285E49',borderRadius:14,padding:10},
-  ctaText:{color:'#fff',fontWeight:'800',fontSize:17},grid:{flexDirection:'row',flexWrap:'wrap',rowGap:8,justifyContent:'space-between'},
-  tile:{width:'23.5%',paddingVertical:9,gap:4,alignItems:'center',backgroundColor:'#FBFAF6',borderWidth:1,borderColor:colors.pale,borderRadius:14},
-  chosen:{backgroundColor:'#DFEBDF',borderColor:'#567864'},emoji:{fontSize:24},tileLabel:{fontWeight:'700',fontSize:13,color:colors.ink},
-  panel:{backgroundColor:'#FBFAF6',borderRadius:16,padding:14,gap:7},result:{paddingVertical:8,gap:4,borderTopWidth:1,borderColor:colors.pale},
-  strong:{fontSize:17,fontWeight:'800',color:colors.ink},small:{fontSize:13,color:colors.muted,lineHeight:19},link:{minHeight:44,justifyContent:'center'},
-  pair:{flexDirection:'row',gap:10},photoCard:{flex:1,borderRadius:17,overflow:'hidden',backgroundColor:'#FBFAF6'},
+  signature:{flexDirection:'row',alignItems:'center',gap:4},
+  mark:{width:36,height:36,tintColor:colors.primary},
+  brand:{...type.h2,letterSpacing:-1.1,color:colors.primary},
+  account:{minHeight:48,justifyContent:'center',paddingHorizontal:16,borderRadius:24,backgroundColor:colors.surface},
+  accountText:{...type.body,fontWeight:'600',color:colors.primary},
+  pick:{backgroundColor:colors.primary,padding:16,borderRadius:20,gap:16},
+  scenery:{flexDirection:'row',gap:8,alignItems:'center',paddingTop:4},
+  copy:{flex:1,gap:12,paddingLeft:4},
+  window:{width:'34%',aspectRatio:0.84,borderTopLeftRadius:100,borderTopRightRadius:100,borderBottomLeftRadius:12,borderBottomRightRadius:12,overflow:'hidden',backgroundColor:colors.tint},
+  kicker:{...type.caption,letterSpacing:1.6,color:colors.gold,fontWeight:'700'},
+  head:{...type.h1,letterSpacing:-1.1,color:colors.paper},
+  cta:{flexDirection:'row',gap:8,backgroundColor:colors.paper},
+  ctaText:{...type.button,color:colors.primary},
+  grid:{flexDirection:'row',flexWrap:'wrap',rowGap:8,justifyContent:'space-between'},
+  tile:{width:'23.5%',paddingVertical:9,gap:4,alignItems:'center',backgroundColor:colors.surface,borderWidth:1,borderColor:colors.pale,borderRadius:14},
+  chosen:{backgroundColor:colors.tint,borderColor:colors.primary},tileLabel:{fontWeight:'700',fontSize:13,color:colors.ink},
+  panel:{backgroundColor:colors.surface,borderRadius:16,padding:14,gap:7},result:{paddingVertical:8,gap:4,borderTopWidth:1,borderColor:colors.pale},
+  strong:{fontSize:17,fontWeight:'700',color:colors.ink},small:{fontSize:13,color:colors.muted,lineHeight:19},link:{minHeight:48,justifyContent:'center'},
+  pair:{flexDirection:'row',gap:10},photoCard:{flex:1,borderRadius:20,overflow:'hidden',backgroundColor:colors.surface},
   photo:{backgroundColor:colors.pale,aspectRatio:1.5},image:{width:'100%',height:'100%'},legend:{padding:10,gap:4},
-  season:{borderRadius:18,backgroundColor:colors.ink,padding:18,gap:6},seasonKicker:{color:'#CEDACD',fontWeight:'700'},seasonTitle:{fontSize:22,fontWeight:'800',color:colors.paper},seasonDesc:{color:colors.pale,lineHeight:22},
+  season:{borderRadius:20,backgroundColor:colors.primary,padding:18,gap:6},seasonKicker:{color:colors.gold,fontWeight:'700'},seasonTitle:{fontSize:22,fontWeight:'700',color:colors.paper},seasonDesc:{color:colors.pale,lineHeight:22},
 });
 

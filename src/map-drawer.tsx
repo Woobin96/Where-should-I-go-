@@ -1,3 +1,4 @@
+import {colors} from './theme';
 import {useEffect,useMemo,useRef,type ComponentRef,type ReactNode} from 'react';
 import {Animated,PanResponder,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 
@@ -33,10 +34,10 @@ export function MapDrawer({peek,full,open,setOpen,children}:Props){
   </Animated.View>;
 }
 const styles=StyleSheet.create({
-  sheet:{position:'absolute',left:0,right:0,bottom:0,overflow:'hidden',backgroundColor:'#FAFBF7',
-    borderTopLeftRadius:22,borderTopRightRadius:22,borderWidth:1,borderColor:'#CCD7CD',elevation:5},
-  toggle:{height:44,alignItems:'center',justifyContent:'center'},
-  bar:{width:44,height:5,borderRadius:4,backgroundColor:'#83978A'},
-  label:{position:'absolute',right:16,color:'#496352',fontSize:12,fontWeight:'700'},
+  sheet:{position:'absolute',left:0,right:0,bottom:0,overflow:'hidden',backgroundColor:colors.surface,
+    borderTopLeftRadius:20,borderTopRightRadius:20,borderWidth:1,borderColor:colors.line,elevation:5},
+  toggle:{height:48,alignItems:'center',justifyContent:'center'},
+  bar:{width:44,height:5,borderRadius:4,backgroundColor:colors.muted},
+  label:{position:'absolute',right:16,color:colors.muted,fontSize:12,fontWeight:'700'},
   content:{paddingHorizontal:16,paddingBottom:18,gap:8},
 });

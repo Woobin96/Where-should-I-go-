@@ -136,7 +136,7 @@ export default function MapScreen(){
       <View style={st.tabs}>{modes.map(m=><Pressable key={m} accessibilityRole="tab" accessibilityState={{selected:mode===m}}
         onPress={()=>changeMode(m)} style={[st.tab,mode===m&&st.green]}><Text style={[st.tabText,mode===m&&st.white]}>{m}</Text></Pressable>)}</View>
       {mode==='여행 지도'&&<>
-        <View style={st.search}><Text style={st.glass}>⌕</Text><TextInput accessibilityLabel="지역명 또는 장소명 검색" placeholder="어느 지역으로 떠나볼까요?" placeholderTextColor="#68796F"
+        <View style={[st.search,lookup==='query' && {borderColor:colors.primary}]}><Text style={st.glass}>⌕</Text><TextInput accessibilityLabel="지역명 또는 장소명 검색" placeholder="어느 지역으로 떠나볼까요?" placeholderTextColor={colors.muted}
           value={query} onFocus={()=>{setLookup('query');setNotice('');}} onChangeText={v=>{setQuery(v);setLookup('query');}} style={st.input}/>
           {lookup&&<Pressable accessibilityRole="button" accessibilityLabel="검색 닫기" style={st.clear} onPress={()=>{Keyboard.dismiss();setLookup(null);setQuery('');}}><Text>✕</Text></Pressable>}</View>
         <ScrollView horizontal style={{flexGrow:0}} showsHorizontalScrollIndicator={false} contentContainerStyle={st.filters}>{filters.map(f=><Action small key={f} label={f} selected={f===category} onPress={()=>changeCategory(f)}/>)}</ScrollView>
@@ -196,19 +196,19 @@ export default function MapScreen(){
   </SafeAreaView>;
 }
 const st=StyleSheet.create({
-  page:{flex:1,backgroundColor:'#FAFBF7'},header:{paddingHorizontal:16,paddingTop:8,paddingBottom:8,gap:7,backgroundColor:'#FAFBF7'},
-  title:{fontSize:26,fontWeight:'900',letterSpacing:-1.2,color:colors.ink},tabs:{flexDirection:'row',padding:3,borderRadius:14,backgroundColor:'#E9EEE7'},
-  tab:{flex:1,minHeight:36,alignItems:'center',justifyContent:'center',borderRadius:11,paddingHorizontal:2},tabText:{fontSize:14,fontWeight:'700',color:'#355345'},
-  green:{backgroundColor:'#255E49'},white:{color:'white'},search:{flexDirection:'row',alignItems:'center',paddingHorizontal:12,borderWidth:1,borderColor:'#C5D4C7',borderRadius:14,backgroundColor:'white'},
-  input:{minHeight:42,flex:1,fontSize:15,color:colors.ink,paddingHorizontal:8},glass:{fontSize:24,color:'#37694E'},clear:{minHeight:40,minWidth:36,alignItems:'center',justifyContent:'center'},
-  filters:{gap:6},action:{backgroundColor:'#EDF1E9',borderRadius:13,paddingHorizontal:12,minHeight:42,paddingVertical:7,justifyContent:'center',alignItems:'center'},
-  smallAction:{minHeight:34,paddingHorizontal:11,borderRadius:18},actionText:{fontSize:14,fontWeight:'700',color:'#2E5141'},body:{flex:1,minHeight:110,overflow:'hidden'},
-  tools:{position:'absolute',left:8,right:8,top:8,flexDirection:'row',justifyContent:'center',gap:6},overlay:{...StyleSheet.absoluteFill,backgroundColor:'#FAFBF7',padding:14},
+  page:{flex:1,backgroundColor:colors.paper},header:{paddingHorizontal:16,paddingTop:8,paddingBottom:8,gap:7,backgroundColor:colors.paper},
+  title:{fontSize:26,fontWeight:'700',letterSpacing:-1.2,color:colors.ink},tabs:{flexDirection:'row',padding:3,borderRadius:14,backgroundColor:colors.tint},
+  tab:{flex:1,minHeight:48,alignItems:'center',justifyContent:'center',borderRadius:11,paddingHorizontal:2},tabText:{fontSize:14,fontWeight:'700',color:colors.primary},
+  green:{backgroundColor:colors.primary,borderColor:colors.primary},white:{color:colors.paper},search:{flexDirection:'row',alignItems:'center',paddingHorizontal:12,borderWidth:1,borderColor:colors.line,borderRadius:14,backgroundColor:colors.surface},
+  input:{minHeight:48,flex:1,fontSize:15,color:colors.ink,paddingHorizontal:8},glass:{fontSize:24,color:colors.primary},clear:{minHeight:48,minWidth:48,alignItems:'center',justifyContent:'center'},
+  filters:{gap:6},action:{backgroundColor:colors.surface,borderWidth:1,borderColor:colors.line,borderRadius:13,paddingHorizontal:12,minHeight:48,paddingVertical:7,justifyContent:'center',alignItems:'center'},
+  smallAction:{minHeight:48,paddingHorizontal:11,borderRadius:20},actionText:{fontSize:14,fontWeight:'700',color:colors.primary},body:{flex:1,minHeight:110,overflow:'hidden'},
+  tools:{position:'absolute',left:8,right:8,top:8,flexDirection:'row',justifyContent:'center',gap:6},overlay:{...StyleSheet.absoluteFill,backgroundColor:colors.paper,padding:14},
   row:{flexDirection:'row',gap:9,alignItems:'center',justifyContent:'space-between'},wrap:{flexDirection:'row',flexWrap:'wrap',gap:6},flex:{flex:1,gap:3},
-  h2:{color:colors.ink,fontWeight:'800',fontSize:20},meta:{color:'#496352',fontSize:12,fontWeight:'600'},info:{color:colors.muted,fontSize:14,lineHeight:20},
-  result:{minHeight:60,flexDirection:'row',alignItems:'center',paddingVertical:8,borderBottomWidth:1,borderColor:'#DEE5DC'},name:{fontSize:16,fontWeight:'700',color:colors.ink},
+  h2:{color:colors.ink,fontWeight:'700',fontSize:20},meta:{color:colors.muted,fontSize:12,fontWeight:'600'},info:{color:colors.muted,fontSize:14,lineHeight:20},
+  result:{minHeight:60,flexDirection:'row',alignItems:'center',paddingVertical:8,borderBottomWidth:1,borderColor:colors.line},name:{fontSize:16,fontWeight:'700',color:colors.ink},
   thumb:{width:65,height:65,borderRadius:12,backgroundColor:colors.pale},
-  notice:{paddingHorizontal:14,paddingVertical:5,color:'#6E432C',backgroundColor:'#F6EDDE'},stat:{fontSize:32,fontWeight:'900',color:'#255E49'},
-  track:{height:7,borderRadius:5,backgroundColor:'#DEE6DD'},fill:{height:7,borderRadius:5,backgroundColor:'#367353'},
+  notice:{paddingHorizontal:14,paddingVertical:5,color:colors.ink,backgroundColor:colors.sand},stat:{fontSize:32,fontWeight:'700',color:colors.primary},
+  track:{height:7,borderRadius:5,backgroundColor:colors.line},fill:{height:7,borderRadius:5,backgroundColor:colors.success},
 });
 

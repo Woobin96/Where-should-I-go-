@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { sampleReviews, type FeedReview } from '../src/feed';
 import { destinationName, isDemo, listAllReviews } from '../src/review-store';
 import { Button, colors, Copy, Heading, s } from '../src/ui';
+import { Circle, Path, Svg } from 'react-native-svg';
 
 export default function Feed() {
   const router = useRouter();
@@ -39,8 +40,14 @@ export default function Feed() {
         return <Pressable accessibilityRole="button" onPress={() => router.push({
           pathname:item.target.type === 'region' ? '/region/[id]' : '/place/[id]',params:{id:item.target.id,from:'list'},
         })} style={({pressed}) => [s.card,styles.card,pressed && s.dim]}>
-          <View style={styles.row}><Text style={styles.tag}>{item.sample ? '샘플 후기' : isDemo ? '이 기기의 데모 후기' : '공개 후기'} · {item.target.type === 'region' ? '지역' : '장소'}</Text>
-          <Text style={s.eyebrow}>★ {item.rating}/5</Text></View>
+          <View style={styles.row}><View style={styles.author}>
+            <Svg width={32} height={32} viewBox="0 0 32 32" aria-hidden>
+              <Circle cx={16} cy={16} r={16} fill={colors.tint}/>
+              <Circle cx={16} cy={12} r={4} fill={colors.primary}/>
+              <Path d="M8 24a8 6 0 0 1 16 0Z" fill={colors.primary}/>
+            </Svg>
+            <Text style={styles.tag}>{item.sample ? '샘플 후기' : isDemo ? '이 기기의 데모 후기' : '공개 후기'} · {item.target.type === 'region' ? '지역' : '장소'}</Text></View>
+          <Text style={s.eyebrow}><Text style={{color:colors.gold}}>★</Text> {item.rating}/5</Text></View>
           <Text style={s.label}>{name}</Text>
           <Copy>{item.body}</Copy>
           <Text style={styles.meta}>{new Date(item.created_at).toLocaleDateString('ko-KR')}</Text>
@@ -51,8 +58,9 @@ export default function Feed() {
 const styles = StyleSheet.create({
   page:{flex:1,backgroundColor:colors.paper,alignItems:'center'},
   column:{flex:1,width:'100%',maxWidth:680},
-  header:{gap:7,borderTopWidth:3,borderColor:colors.ink,paddingTop:12,paddingBottom:20,marginTop:20},
+  header:{gap:8,paddingTop:4,paddingBottom:20,marginTop:20},
   row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'},
-  tag:{fontSize:12,fontWeight:'700',color:colors.ink,backgroundColor:colors.pale,borderRadius:9,paddingHorizontal:9,paddingVertical:4},
+  author:{flexDirection:'row',alignItems:'center',gap:8,flexShrink:1},
+  tag:{fontSize:12,fontWeight:'600',color:colors.muted,flexShrink:1},
   card:{marginBottom:14},meta:{fontSize:13,color:colors.muted},
 });

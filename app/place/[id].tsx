@@ -5,7 +5,7 @@ import { places, regions } from '../../src/catalog';
 import { mapUrl } from '../../src/recommend';
 import { Reviews } from '../../src/reviews';
 import { spotById } from '../../src/atlas-data';
-import { Button, Copy, External, Heading, Label, Page, s } from '../../src/ui';
+import { Button, colors, Copy, External, Heading, Label, Page, s } from '../../src/ui';
 import {findDiscoveryPlace} from '../../src/discovery-db';
 import type {PlaceCard} from '../../src/discovery-query';
 import photos from '../../assets/discovery/photos.json';
@@ -32,7 +32,7 @@ export default function PlaceScreen() {
       <Text style={s.eyebrow}>{area} · {place.category}</Text>
       <Heading>{place.name}</Heading><Copy>{place.intro}</Copy>
     </View>
-    {credit&&<View style={s.group}><Image source={{uri:credit.image}} cachePolicy="memory-disk" style={{height:180,borderRadius:16,backgroundColor:'#E0DDCF'}} accessibilityLabel={place.name}/>
+    {credit&&<View style={s.group}><Image source={{uri:credit.image}} cachePolicy="memory-disk" style={{height:180,borderRadius:20,backgroundColor:colors.pale}} accessibilityLabel={place.name}/>
       <External quiet label={'사진 · '+credit.author+' · '+credit.license} url={credit.url}/>
       <External quiet label="사진 이용 조건" url={credit.licenseUrl}/></View>}
     {reviews==='1'&&<Reviews key={place.id} target={{type:'place',id:place.id}}/>}

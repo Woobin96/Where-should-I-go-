@@ -44,7 +44,7 @@ export function AppInformation() {
     <Label>앱 정보</Label>
     <View style={styles.card}>{(Object.keys(rows) as Row[]).map((key,index)=>{
       const [label,path]=rows[key];
-      const contents=<><Svg width={22} height={22} viewBox="0 0 24 24" aria-hidden><Path d={path} fill="none" stroke="#244C40" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"/></Svg>
+      const contents=<><Svg width={22} height={22} viewBox="0 0 24 24" aria-hidden><Path d={path} fill="none" stroke={colors.primary} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"/></Svg>
         <Text style={styles.label}>{label}</Text>{key==='version'?<Text style={styles.value}>{installation.version ?? '확인 불가'}</Text>:<Text accessible={false} style={styles.arrow}>›</Text>}</>;
       const style=[styles.row,index>0 && styles.border];
       return key==='version'?<View key={key} style={style}>{contents}</View>:<Pressable key={key} accessibilityRole="button" accessibilityLabel={label} onPress={()=>setActive(key)} style={({pressed})=>[...style,pressed && s.dim]}>{contents}</Pressable>;
@@ -62,9 +62,9 @@ export function AppInformation() {
   </View>;
 }
 const styles=StyleSheet.create({
-  section:{gap:10,marginTop:19},card:{borderRadius:18,backgroundColor:'#FCFBF6',paddingHorizontal:15},row:{alignItems:'center',flexDirection:'row',gap:12,minHeight:53,paddingVertical:12},
+  section:{gap:10,marginTop:19},card:{borderRadius:20,backgroundColor:colors.surface,paddingHorizontal:15},row:{alignItems:'center',flexDirection:'row',gap:12,minHeight:53,paddingVertical:12},
   border:{borderTopWidth:StyleSheet.hairlineWidth,borderColor:colors.pale},label:{flex:1,color:colors.ink,fontSize:16,fontWeight:'600'},value:{flexShrink:1,maxWidth:'46%',textAlign:'right',fontSize:15,color:colors.muted},
-  arrow:{fontSize:23,color:'#53685E'},footer:{textAlign:'center',marginTop:14,color:colors.muted,fontSize:14},copyright:{textAlign:'center',color:colors.muted,fontSize:12},
+  arrow:{fontSize:23,color:colors.muted},footer:{textAlign:'center',marginTop:14,color:colors.muted,fontSize:14},copyright:{textAlign:'center',color:colors.muted,fontSize:12},
   sheet:{flex:1,maxWidth:680,width:'100%',alignSelf:'center'},bar:{flexDirection:'row',alignItems:'center',paddingHorizontal:20,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:colors.line,minHeight:60},
-  close:{padding:12,minHeight:44,justifyContent:'center'},content:{padding:20,gap:16,paddingBottom:32},
+  close:{padding:12,minHeight:48,justifyContent:'center'},content:{padding:20,gap:16,paddingBottom:32},
 });

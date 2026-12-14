@@ -26,7 +26,7 @@ const assert = require('node:assert/strict');
     await visible(button('비회원으로 둘러보기'));
     const duration = await page.evaluate(() => window.launchTiming.end - window.launchTiming.start);
     assert.ok(duration >= 1300 && duration < 4000, 'startup duration: ' + duration);
-    assert.equal(await page.evaluate(() => window.launchTiming.copy),'');
+    assert.match(await page.evaluate(() => window.launchTiming.copy),/어디가지\?.*이번엔 어디로 떠날까요/);
     await button('비회원으로 둘러보기').click();
     await visible(heading('이번엔 어디로 떠날까요?'));
     await page.reload();

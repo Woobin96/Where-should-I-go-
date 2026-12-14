@@ -3,7 +3,7 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 import terms from '../../docs/service-terms.json';
 import privacy from '../../docs/privacy.json';
 import licenses from './licenses.json';
-import { Button, Copy, External, Label, s } from '../ui';
+import { Button, colors, Copy, External, Label, s } from '../ui';
 import { repository } from './model';
 
 export function Policy({type}:{type:'terms'|'privacy'}) {
@@ -44,6 +44,6 @@ export function LicenseList() {
       <Text selectable style={s.copy}>{licenses.notices[selected.notice] || '패키지에서 별도 고지문을 제공하지 않습니다.'}</Text>
       <External quiet label="패키지 원문 보기" url={'https://www.npmjs.com/package/'+selected.name+'/v/'+selected.version}/></View>}/>;
   return <FlatList data={licenses.entries} keyExtractor={item=>item.name+'@'+item.version} contentContainerStyle={{padding:20}}
-    renderItem={({item})=><Pressable accessibilityRole="button" onPress={()=>setSelected(item)} style={{paddingVertical:12,borderBottomWidth:0.5,borderColor:'#AAA39E'}}>
+    renderItem={({item})=><Pressable accessibilityRole="button" onPress={()=>setSelected(item)} style={{paddingVertical:12,borderBottomWidth:0.5,borderColor:colors.line}}>
       <Text style={s.eyebrow}>{item.name}</Text><Text style={s.copy}>{item.version} · {item.license}</Text></Pressable>}/>;
 }

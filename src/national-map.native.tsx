@@ -2,6 +2,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Linking,Pressable,StyleSheet,Text,View} from 'react-native';
 import {WebView} from 'react-native-webview';
 import type {MapProps} from './atlas-view';
+import {colors} from './theme';
 
 const source={html:require('./generated/atlas-document.js') as string};
 
@@ -22,7 +23,7 @@ export default function NationalMap({category,focus,initial,selected,visited,onM
   function retry(){ready.current=false;painted.current=false;setFailed(false);setAttempt(n=>n+1);}
   return <View style={StyleSheet.absoluteFill}>
     <WebView<object> key={attempt} ref={view} source={source} originWhitelist={['*']} scrollEnabled={false}
-      style={{flex:1,backgroundColor:'#D4E9EA'}}
+      style={{flex:1,backgroundColor:colors.sea}}
       applicationNameForUserAgent="Eodigaji/1.1 (+https://github.com/Woobin96/Where-should-I-go-)"
       onShouldStartLoadWithRequest={r=>{
         if(r.url==='https://www.openstreetmap.org/copyright'){void Linking.openURL(r.url).catch(()=>{});return false;}
@@ -42,6 +43,6 @@ export default function NationalMap({category,focus,initial,selected,visited,onM
   </View>;
 }
 const styles=StyleSheet.create({
-  problem:{...StyleSheet.absoluteFill,alignItems:'center',justifyContent:'center',gap:12,backgroundColor:'#E3EADC'},
+  problem:{...StyleSheet.absoluteFill,alignItems:'center',justifyContent:'center',gap:12,backgroundColor:colors.land},
   retry:{padding:14,borderRadius:12,backgroundColor:'white'},
 });

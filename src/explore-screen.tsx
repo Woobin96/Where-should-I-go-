@@ -1,5 +1,5 @@
 import {memo,useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
-import {ActivityIndicator,BackHandler,Pressable,StyleSheet,Text,TextInput,useWindowDimensions,View,VirtualizedList} from 'react-native';
+import {ActivityIndicator,BackHandler,Pressable,StyleSheet,Text,useWindowDimensions,View,VirtualizedList} from 'react-native';
 import {Image} from 'expo-image';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useFocusEffect,useRouter} from 'expo-router';
@@ -10,10 +10,10 @@ import {DiscoveryPages} from './discovery-pages';
 import {defaults,type Criteria,type PlaceCard,type Theme} from './discovery-query';
 import {prepareStats,readDiscoveryPage} from './discovery-db';
 import {Chip,ExploreFilters} from './explore-filters';
-import {colors,s} from './ui';
+import { Field,colors,s} from './ui';
 import './explore.css';
 
-export const icons:Record<Theme,string>={바다:'🌊',자연:'🌲',맛집:'🍜',캠핑:'⛺',데이트:'💑',액티비티:'🎢',힐링:'♨️',당일치기:'🚗'};
+import {ThemeIcon} from './icons';
 type Session={owner:string;pages:DiscoveryPages;choosing:boolean};
 let current:Session|undefined;
 export function activeExplore(owner:string){return current?.owner===owner?current:undefined;}
@@ -33,11 +33,11 @@ const Card=memo(function Card({row,height,saved,press,heart}:{row:PlaceCard;heig
   return <View style={[st.slot,{height}]}><View style={st.card}>
     <Pressable accessibilityRole="button" accessibilityLabel={row.name+' 상세 보기'} onPress={press} style={st.hit}>
       <View style={st.cover}>{source&&!broken?<Image source={source} cachePolicy="memory-disk" recyclingKey={row.id} contentFit="cover" style={StyleSheet.absoluteFill} onError={()=>setBroken(true)}/>:
-        <><Text style={st.art}>{icons[icon??'당일치기']}</Text><Text style={st.caption}>테마 이미지</Text></>}</View>
+        <><ThemeIcon name={icon??'당일치기'}/><Text style={st.caption}>테마 이미지</Text></>}</View>
       <View style={st.details}><Text style={st.kicker} numberOfLines={1}>{row.province} · {row.district}　{row.kind}</Text>
         <Text style={st.name} numberOfLines={2}>{row.name}</Text><Text style={st.meta} numberOfLines={1}>{row.address}</Text>
         <Text style={st.desc} numberOfLines={2}>{row.intro}</Text><Text style={st.kicker} numberOfLines={1}>{row.themes}</Text>
-        <Text style={st.meta}>{row.n?'★ '+(row.points/row.n).toFixed(1)+' · 후기 '+row.n+'개':'평점 없음 · 후기 0개'}</Text></View>
+        <Text style={st.meta}>{row.n?<><Text style={{color:colors.gold}}>★ </Text>{(row.points/row.n).toFixed(1)+' · 후기 '+row.n+'개'}</>:'평점 없음 · 후기 0개'}</Text></View>
     </Pressable><Pressable accessibilityRole="button" accessibilityLabel={row.name+(saved?' 찜 취소':' 찜하기')} accessibilityState={{selected:saved}} onPress={heart} style={st.heart}>
       <Text style={st.heartText}>{saved?'♥':'♡'}</Text></Pressable></View></View>;
 });
@@ -81,7 +81,7 @@ export function ExploreScreen({session,close}:{session:Session;close:()=>void}){
   return <SafeAreaView style={st.root} edges={['top','left','right']}><View style={st.column}>
     <View style={st.top}><Chip label="‹ 홈" press={close}/><Text accessibilityRole="header" style={s.label}>{pages.criteria.theme} 여행</Text><Chip label="조건 변경" press={change}/></View>
     <Text style={st.filter}>{[pages.criteria.province||'전국',pages.criteria.district,pages.criteria.extra,pages.criteria.order].filter(Boolean).join(' · ')}</Text>
-    <View style={st.search}><TextInput accessibilityLabel="여행지명 검색" placeholder="여행지명 검색" value={query} onChangeText={setQuery} style={st.input}/>
+    <View style={st.search}><Field accessibilityLabel="여행지명 검색" placeholder="여행지명 검색" value={query} onChangeText={setQuery} style={st.input}/>
       <Chip label="새로고침" press={()=>void refresh()}/></View>
     {!!notice&&<Text accessibilityLiveRegion="polite">{notice}</Text>}
     <VirtualizedList ref={list} testID="discovery-list" data={pages.count} extraData={[revision,journal.saved]} getItemCount={count=>count}
@@ -100,12 +100,12 @@ export function ExploreScreen({session,close}:{session:Session;close:()=>void}){
   </View></SafeAreaView>;
 }
 const st=StyleSheet.create({
- root:{flex:1,backgroundColor:colors.paper},column:{flex:1,width:'100%',maxWidth:760,alignSelf:'center'},top:{paddingHorizontal:14,paddingTop:8,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},filter:{color:'#315F4D',fontWeight:'700',paddingHorizontal:18,paddingTop:6},
- search:{flexDirection:'row',gap:6,margin:12},input:{flex:1,paddingHorizontal:14,minHeight:42,backgroundColor:'white',borderRadius:14,fontSize:16,color:colors.ink},
- slot:{paddingHorizontal:12,paddingBottom:10},card:{flex:1,backgroundColor:'#FCFBF6',borderRadius:18,overflow:'hidden',borderWidth:1,borderColor:colors.pale,flexDirection:'row'},
- hit:{flex:1,flexDirection:'row',alignItems:'stretch'},cover:{width:'27%',backgroundColor:'#DDE8DD',alignItems:'center',justifyContent:'center',gap:8},art:{fontSize:34},caption:{fontSize:10,color:'#385443'},
- details:{flex:1,padding:10,gap:5,justifyContent:'center'},kicker:{fontSize:12,color:'#315F4D',fontWeight:'700'},name:{color:colors.ink,fontSize:19,fontWeight:'800'},meta:{color:colors.muted,fontSize:12},desc:{fontSize:14,color:colors.ink,lineHeight:19},
- heart:{position:'absolute',top:5,left:5,minHeight:38,minWidth:38,borderRadius:20,alignItems:'center',justifyContent:'center',backgroundColor:'#FAF9F5'},heartText:{fontSize:22,color:colors.ink},
- blankCover:{width:'27%',backgroundColor:colors.pale},line:{height:13,borderRadius:4,backgroundColor:'#E6E3D9',marginVertical:4},footer:{gap:9,paddingBottom:24,alignItems:'stretch',paddingHorizontal:12},
+ root:{flex:1,backgroundColor:colors.paper},column:{flex:1,width:'100%',maxWidth:760,alignSelf:'center'},top:{paddingHorizontal:14,paddingTop:8,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},filter:{color:colors.primary,fontWeight:'700',paddingHorizontal:18,paddingTop:6},
+ search:{flexDirection:'row',gap:6,margin:12},input:{flex:1,paddingHorizontal:14,minHeight:48,backgroundColor:colors.surface,borderRadius:14,fontSize:16,color:colors.ink},
+ slot:{paddingHorizontal:12,paddingBottom:10},card:{flex:1,backgroundColor:colors.surface,borderRadius:20,overflow:'hidden',borderWidth:1,borderColor:colors.pale,flexDirection:'row'},
+ hit:{flex:1,flexDirection:'row',alignItems:'stretch'},cover:{width:'27%',backgroundColor:colors.tint,alignItems:'center',justifyContent:'center',gap:8},caption:{fontSize:10,color:colors.muted},
+ details:{flex:1,padding:10,gap:5,justifyContent:'center'},kicker:{fontSize:12,color:colors.primary,fontWeight:'700'},name:{color:colors.ink,fontSize:19,fontWeight:'700'},meta:{color:colors.muted,fontSize:12},desc:{fontSize:14,color:colors.ink,lineHeight:19},
+ heart:{position:'absolute',top:5,left:5,minHeight:48,minWidth:48,borderRadius:20,alignItems:'center',justifyContent:'center',backgroundColor:colors.surface},heartText:{fontSize:22,color:colors.ink},
+ blankCover:{width:'27%',backgroundColor:colors.pale},line:{height:13,borderRadius:4,backgroundColor:colors.line,marginVertical:4},footer:{gap:9,paddingBottom:24,alignItems:'stretch',paddingHorizontal:12},
 });
 

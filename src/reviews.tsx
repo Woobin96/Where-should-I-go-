@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { demoAuthor, type Review, type Target } from './review-model';
 import { isDemo, listReviews, removeReview, reportReview, saveReview, supabase } from './review-store';
-import { Button, Chip, Copy, Label, s } from './ui';
+import { Field, colors, Button, Chip, Copy, Label, s } from './ui';
 
 export function Reviews({target}: {target: Target}) {
   const router = useRouter();
@@ -70,7 +70,7 @@ export function Reviews({target}: {target: Target}) {
     {!readFailed && items === null && <Copy>후기를 불러오는 중이에요.</Copy>}
     {!readFailed && items?.length === 0 && <Copy>아직 방문 후기가 없어요</Copy>}
     {items?.map(item => <View style={s.card} key={item.id}>
-      <Text style={s.eyebrow}>{'★'.repeat(item.rating) + ' · ' + item.rating + '/5 · ' +
+      <Text style={s.eyebrow}><Text style={{color:colors.gold}}>{'★'.repeat(item.rating)}</Text>{' · ' + item.rating + '/5 · ' +
         new Date(item.created_at).toLocaleDateString('ko-KR')}</Text>
       {isDemo && <Text style={s.eyebrow}>이 기기의 데모 후기</Text>}
       <Copy>{item.body}</Copy>
@@ -116,7 +116,7 @@ export function Reviews({target}: {target: Target}) {
       <Label>{editing ? '후기 수정' : '방문 후기 작성'}</Label>
       <View style={s.row}>{[1,2,3,4,5].map(value => <Chip key={value} label={value + '점'} selected={value === rating}
         onPress={() => setRating(value)}/>)}</View>
-      <TextInput accessibilityLabel="후기 본문" placeholder="방문 경험을 적어 주세요" multiline maxLength={1000}
+      <Field accessibilityLabel="후기 본문" placeholder="방문 경험을 적어 주세요" multiline maxLength={1000}
         style={[s.input,{minHeight:100,textAlignVertical:'top'}]} value={body} onChangeText={setBody}/>
       <Button label="후기 저장" disabled={busy || !rating || !body.trim()} onPress={() => void act(async () => {
         await saveReview(target,author,{rating,body},editing);

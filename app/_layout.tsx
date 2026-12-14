@@ -4,9 +4,11 @@ import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StatusBar, St
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '../src/icons';
 import { TripProvider } from '../src/trip';
-import { AccountProvider } from '../src/account';
+import {type,controls} from '../src/theme';
+import { AccountProvider,useAccount } from '../src/account';
 import { colors } from '../src/ui';
 
+const launchDuration = 1500;
 const tabs = [
   {title:'Home',hint:'홈',path:'/',icon:'home'},
   {title:'Map',hint:'지역 지도 둘러보기',path:'/map',icon:'map'},
@@ -25,7 +27,7 @@ function Navigation() {
         return <Pressable key={tab.path} accessibilityRole="tab" accessibilityLabel={tab.title}
           accessibilityHint={tab.hint} aria-selected={selected} accessibilityState={{selected}}
           onPress={() => {if (path !== tab.path) router.dismissTo(tab.path);}} style={style.tab}>
-          <View style={[style.pill,selected && style.active]}><Icon name={tab.icon} active={selected} inverse={!selected} size={21}/></View>
+          <View style={[style.pill,selected && style.active,tab.icon==='dice' && style.random]}><Icon name={tab.icon} active={selected} size={controls.icon}/></View>
           <Text style={[style.label,selected && style.bold]}>{tab.title}</Text>
         </Pressable>;
       })}
@@ -33,22 +35,26 @@ function Navigation() {
   </SafeAreaView>;
 }
 export default function Layout() {
+  return <AccountProvider><TripProvider><AppShell/></TripProvider></AccountProvider>;
+}
+function AppShell() {
+  const {ready}=useAccount();
+  const [elapsed,setElapsed]=useState(false);
+  const starting=!ready || !elapsed;
   const path = usePathname();
-  const [starting,setStarting] = useState(true);
-  const scale = useRef(new Animated.Value(1)).current;
+  const scale = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     let active = true;
-    const pulse = Animated.sequence([
-      Animated.timing(scale,{toValue:1.12,duration:450,easing:Easing.out(Easing.cubic),useNativeDriver:Platform.OS !== 'web'}),
-      Animated.timing(scale,{toValue:1,duration:500,easing:Easing.inOut(Easing.ease),useNativeDriver:Platform.OS !== 'web'}),
-    ]);
+    const pulse = Animated.timing(scale,{
+      toValue:1,duration:launchDuration,easing:Easing.inOut(Easing.ease),useNativeDriver:Platform.OS!=='web',
+    });
     AccessibilityInfo.isReduceMotionEnabled().then(reduce => {
       if (active && !reduce) pulse.start();
     }).catch(() => {});
-    const timer = setTimeout(() => setStarting(false),1500);
+    const timer = setTimeout(() => setElapsed(true),launchDuration);
     return () => {active = false; pulse.stop(); clearTimeout(timer);};
   },[scale]);
-  return <AccountProvider><TripProvider><View style={style.root}>
+  return <View style={style.root}>
     <StatusBar barStyle={starting || path === '/random' ? 'light-content' : 'dark-content'}/>
     <View style={style.root} aria-hidden={starting} importantForAccessibility={starting ? 'no-hide-descendants' : 'auto'}>
     <Stack screenOptions={{headerTintColor:colors.primary,headerStyle:{backgroundColor:colors.paper},headerBackButtonDisplayMode:'minimal'}}>
@@ -65,20 +71,26 @@ export default function Layout() {
     </View>
     {starting && <View style={style.splash} testID="launch-screen" accessibilityViewIsModal>
       <Animated.Image accessibilityLabel="어디가지 로딩 중" source={require('../assets/mark.png')}
-        style={{width:128,height:128,transform:[{scale}]}}/>
+        style={{width:128,height:128,transform:[{scale:scale.interpolate({
+          inputRange:[0,0.45,1],outputRange:[1,1.08,1],
+        })}]}}/>
+      <Text style={style.wordmark}>어디가지?</Text>
+      <Text style={style.subtitle}>이번엔 어디로 떠날까요?</Text>
     </View>}
-  </View></TripProvider></AccountProvider>;
+  </View>;
 }
 const style = StyleSheet.create({
   root:{flex:1,backgroundColor:colors.paper},
-  splash:{position:'absolute',left:0,right:0,top:0,bottom:0,backgroundColor:colors.ink,alignItems:'center',justifyContent:'center',gap:4},
-  dock:{backgroundColor:colors.paper,paddingHorizontal:14,paddingTop:4,paddingBottom:6},
-  bar:{alignSelf:'center',width:'100%',maxWidth:560,flexDirection:'row',borderRadius:32,backgroundColor:colors.ink,padding:5},
-  tab:{flex:1,minHeight:55,alignItems:'center',justifyContent:'center',gap:3},
-  pill:{minWidth:58,alignItems:'center',justifyContent:'center',paddingVertical:3,borderRadius:20},
-  active:{backgroundColor:colors.paper},
-  label:{color:colors.pale,fontSize:12,fontWeight:'500'},
-  bold:{color:colors.paper,fontWeight:'800'},
+  splash:{position:'absolute',left:0,right:0,top:0,bottom:0,backgroundColor:colors.primary,alignItems:'center',justifyContent:'center',gap:4},
+  wordmark:{...type.display,letterSpacing:-1,color:colors.paper,textAlign:'center'},
+  subtitle:{...type.large,color:colors.paper,marginTop:8,textAlign:'center'},
+  dock:{backgroundColor:colors.surface,borderTopWidth:StyleSheet.hairlineWidth,borderColor:colors.line},
+  bar:{width:'100%',maxWidth:560,alignSelf:'center',flexDirection:'row',padding:4},
+  tab:{flex:1,minHeight:controls.tab,alignItems:'center',justifyContent:'center',gap:4},
+  pill:{width:'78%',maxWidth:64,height:32,borderRadius:20,alignItems:'center',justifyContent:'center'},
+  active:{backgroundColor:colors.tint},
+  random:{borderBottomWidth:2,borderColor:colors.gold},
+  label:{...type.caption,color:colors.muted},bold:{color:colors.primary,fontWeight:'700'},
 });
 
 
