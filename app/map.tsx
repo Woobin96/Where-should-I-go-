@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
-import { FlatList, Image, Keyboard, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Image, Keyboard, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import NationalMap from '../src/national-map';
 import {MapDrawer} from '../src/map-drawer';
@@ -29,6 +29,7 @@ function Action({label,onPress,primary=false,selected,small=false}:{label:string
 
 export default function MapScreen(){
   const router=useRouter();
+  const {height,fontScale}=useWindowDimensions();
   const {user,entry}=useAccount();
   const {journal,toggle}=useMapJournal(user?.id??(entry==='demo'?'demo':'guest'));
   const [savedExtras,setSavedExtras]=useState<Row[]>([]);
@@ -120,19 +121,20 @@ export default function MapScreen(){
   },[mode,lookup,query,province,category,area,journal.saved,available,visibleDistricts,savedExtras]);
   const listOpen=mode==='찜한 장소'||lookup!==null;
   const showDrawer=mode==='여행 지도'&&!listOpen;
-  const peek=Math.min(164,Math.round(stageHeight*0.37));
+  const peek=Math.min(148,Math.max(112,Math.round(stageHeight*0.37)));
   const full=Math.max(peek,Math.round(stageHeight*0.78));
   const drawerCourse=district??districtById.get('경북-경주시');
   const title=selectedPlace?.name??(district?provinceLabels[district.province]+' '+district.name:'경상북도 경주');
   const sheetImage=(district?.id==='경북-경주시'||!district)?require('../assets/gyeongju.jpg'):district.id==='강원-강릉시'?require('../assets/anmok.jpg'):null;
   const direction=selectedPlace?'https://map.kakao.com/link/to/'+encodeURIComponent(selectedPlace.name)+','+selectedPlace.lat+','+selectedPlace.lng:'';
+  const openRecommended=()=>router.push({pathname:'/region/[id]',params:{id:'gyeongju',from:'map'}});
   const share=async()=>{
     try{if(Platform.OS==='web' && !navigator.share){await navigator.clipboard.writeText(direction);setNotice('지도 링크를 복사했어요.');}
       else await Share.share({message:title+' '+direction});}
     catch{setNotice('지도 링크를 공유하지 못했어요.');}
   };
   return <SafeAreaView edges={['top','left','right']} style={st.page}>
-    <View style={st.header}><Text accessibilityRole="header" style={st.title}>여행 지도</Text>
+    <View style={st.header}>{height>=640 && <Text accessibilityRole="header" style={st.title}>여행 지도</Text>}
       <View style={st.tabs}>{modes.map(m=><Pressable key={m} accessibilityRole="tab" accessibilityState={{selected:mode===m}}
         onPress={()=>changeMode(m)} style={[st.tab,mode===m&&st.green]}><Text style={[st.tabText,mode===m&&st.white]}>{m}</Text></Pressable>)}</View>
       {mode==='여행 지도'&&<>
@@ -166,7 +168,18 @@ export default function MapScreen(){
         <View style={st.wrap}>{provinceNames.map(p=><Action key={p} label={p} selected={journal.visited.includes(p)} onPress={()=>void record('visited',p)}/>)}</View>
       </ScrollView>}
     {showDrawer&&stageHeight>0&&<MapDrawer peek={peek} full={full} open={drawerOpen} setOpen={setDrawerOpen}>
-      {!selection&&category!=='전체'?<View style={st.row}><Text style={st.h2}>{category} {available.length}곳</Text><Action label="장소 목록 보기" onPress={()=>{setArea({south:32,north:40,west:124,east:133});setLookup('area');}}/></View>:
+      {!drawerOpen && !selectedPlace && selection?.kind!=='province' && category==='전체'?
+        <Pressable style={[st.row,{minHeight:48}]} accessibilityRole="button" accessibilityLabel={district?'동네 코스 보기':'경주 상세보기'}
+          onPress={()=>district?openDetail():openRecommended()}>
+          {sheetImage&&<Image source={sheetImage} style={[st.thumb,peek<136 && {width:48,height:48}]} accessible={false}/>}
+          <View style={st.flex}>
+            <Text style={st.meta}>{district?'동네 코스 보기':'추천 여행지'}</Text>
+            <Text style={st.h2}>{title}</Text>
+            {peek>=136 && fontScale<=1.1 && <Text style={st.info} numberOfLines={1}>{district?district.stops.map(p=>p.name).join(' → '):'대릉원과 황리단길을 걷는 역사 산책'}</Text>}
+          </View>
+          <Text style={st.glass}>›</Text>
+        </Pressable>:
+      !selection&&category!=='전체'?<View style={st.row}><Text style={st.h2}>{category} {available.length}곳</Text><Action label="장소 목록 보기" onPress={()=>{setArea({south:32,north:40,west:124,east:133});setLookup('area');}}/></View>:
       selection?.kind==='province'?<><Text accessibilityRole="header" style={st.h2}>{province} 시군구</Text>
         {districtRows.filter(r=>districtById.get(r.id)?.province===province&&visibleDistricts.has(r.id)).map(r=>
           <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={r.sub+' '+r.name} style={st.result} onPress={()=>pick('district',r.id)}>
@@ -185,7 +198,7 @@ export default function MapScreen(){
         <Action small label={expanded?'접기':'더 보기'} onPress={()=>setExpanded(!expanded)}/></View>}
       {expanded&&selectedPlace&&<Text style={st.info}>{selectedPlace.address??'주소는 방문 전 확인해 주세요.'}</Text>}
       {district&&!selectedPlace&&category==='전체'&&region&&<Action label="공공데이터 동네 코스" small onPress={()=>router.push({pathname:'/course/[id]',params:{id:district.id,from:'map'}})}/>}
-      <Action primary label={selectedPlace?'장소 상세보기':district?'동네 코스 보기':'경주 상세보기'} onPress={()=>district?openDetail():router.push({pathname:'/region/[id]',params:{id:'gyeongju',from:'map'}})}/>
+      <Action primary label={selectedPlace?'장소 상세보기':district?'동네 코스 보기':'경주 상세보기'} onPress={()=>district?openDetail():openRecommended()}/>
       {selectedPlace&&district&&<Action small label="동네 코스 보기" onPress={()=>router.push({pathname:'/course/[id]',params:{id:district.id,from:'map'}})}/>}
       {drawerOpen&&drawerCourse&&<><Text style={st.meta}>{drawerCourse.name} 동네 코스</Text>
         {drawerCourse.stops.map((stop,i)=><Text key={stop.name} style={st.info}>{i+1}. {stop.name}</Text>)}</>}

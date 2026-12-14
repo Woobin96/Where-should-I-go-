@@ -27,7 +27,10 @@ function Navigation() {
         return <Pressable key={tab.path} accessibilityRole="tab" accessibilityLabel={tab.title}
           accessibilityHint={tab.hint} aria-selected={selected} accessibilityState={{selected}}
           onPress={() => {if (path !== tab.path) router.dismissTo(tab.path);}} style={style.tab}>
-          <View style={[style.pill,selected && style.active,tab.icon==='dice' && style.random]}><Icon name={tab.icon} active={selected} size={controls.icon}/></View>
+          <View style={[style.pill,selected && style.active]}>
+            <Icon name={tab.icon} active={selected} size={controls.icon}/>
+            {tab.icon==='dice' && <View style={style.accent}/>}
+          </View>
           <Text style={[style.label,selected && style.bold]}>{tab.title}</Text>
         </Pressable>;
       })}
@@ -89,7 +92,7 @@ const style = StyleSheet.create({
   tab:{flex:1,minHeight:controls.tab,alignItems:'center',justifyContent:'center',gap:4},
   pill:{width:'78%',maxWidth:64,height:32,borderRadius:20,alignItems:'center',justifyContent:'center'},
   active:{backgroundColor:colors.tint},
-  random:{borderBottomWidth:2,borderColor:colors.gold},
+  accent:{position:'absolute',top:3,right:'17%',height:6,width:6,borderRadius:3,backgroundColor:colors.gold},
   label:{...type.caption,color:colors.muted},bold:{color:colors.primary,fontWeight:'700'},
 });
 
