@@ -44,6 +44,16 @@ const regions=require('../assets/discovery/regions.json');
     }
     assert.equal(await result.count(),0);
     assert.ok(!(await deck.innerText()).includes(remaining[i-1].id.split('-')[1]));
+    if(i===4)await page.evaluate(()=>{
+      const save=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(key,value){
+        if(key.startsWith('eodigaji:random:')){
+          Storage.prototype.setItem=save;
+          throw new Error('Simulated storage failure');
+        }
+        save.call(this,key,value);
+      };
+    });
     if(i===1){
       await deck.getByRole('button').evaluateAll(nodes=>{nodes[0].click();nodes[4].click();});
       await page.waitForTimeout(450);await snap('selected');
@@ -53,6 +63,12 @@ const regions=require('../assets/discovery/regions.json');
     }else{
       await card(i).click();
       if(i===3){await tab('Home');await tab('R');}
+    }
+    if(i===4){
+      await button('다시 시도').waitFor();
+      const count=await page.evaluate(()=>JSON.parse(localStorage.getItem('eodigaji:random:v2:guest')).history.length);
+      assert.equal(count,3);
+      await button('다시 시도').click();
     }
     await result.waitFor();
     assert.equal(await result.textContent(),remaining.splice(i-1,1)[0].id.split('-')[1]);
