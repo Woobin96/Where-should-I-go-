@@ -54,14 +54,11 @@ const assert = require('node:assert/strict');
     await tab('Home').click();
     await button('랜덤 여행지 뽑기').click();
     await visible(button('이 지역 둘러보기'));
-    await visible(button('주사위 던지기'));
-    await visible(heading('주사위를 굴려 여행지를 뽑으세요'));
     const seen = new Set();
     for (let i = 0; i < 5; i++) {
-      if(i>0)await button('주사위 던지기').click();
+      if(i>0)await button('다른 여행지 뽑기').click();
       await visible(button('이 지역 둘러보기'));
-      const titles = await page.getByRole('heading').allTextContents();
-      seen.add(titles.find(title => ['원주','강릉','전주','군산','경주'].includes(title)));
+      seen.add(await page.getByTestId('random-region').textContent());
     }
     assert.equal(seen.size,5);
     assert.ok(!seen.has(undefined));

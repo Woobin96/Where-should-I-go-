@@ -1,3 +1,5 @@
+import {districtById} from '../../src/atlas-data';
+import {RandomRegion} from '../../src/random-region';
 import { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
@@ -10,6 +12,7 @@ export default function RegionScreen() {
   const router = useRouter();
   const [category,setCategory] = useState<Category>('랜드마크');
   const region = regions.find(item => item.id === id);
+  if(districtById.has(id))return <RandomRegion key={id} id={id} from={from??'random'}/>;
   if (!region) return <Page><Heading>지역을 찾을 수 없어요</Heading></Page>;
   const local = places.filter(place => place.region === id);
   function open(place: Place) {

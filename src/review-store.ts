@@ -5,9 +5,10 @@ import { AppState, Platform } from 'react-native';
 import { checkDraft, localReviews, type Draft, type Review, type Target } from './review-model';
 
 import { destinationName as catalogName, type FeedReview } from './feed';
-import { spotById } from './atlas-data';
+import { districtById,spotById } from './atlas-data';
 
 export function destinationName(target:Target) {
+  if(target.type==='region'&&districtById.has(target.id))return target.id.replace('-',' ');
   return (target.type==='place' && spotById.get(target.id)?.name) || catalogName(target);
 }
 

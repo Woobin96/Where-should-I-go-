@@ -68,7 +68,7 @@ function Discovery({accountLabel,select}:{accountLabel:string;select:(theme:type
         </View>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="랜덤 여행지 뽑기" onPress={()=>router.push({pathname:'/random',params:{roll:'1'}})} style={({pressed})=>[s.button,st.cta,pressed&&s.dim]}>
-        <Icon name="dice" active size={22}/><Text style={st.ctaText}>랜덤 여행지 뽑기</Text>
+        <Icon name="shuffle" active size={22}/><Text style={st.ctaText}>랜덤 여행지 뽑기</Text>
       </Pressable>
     </View>
     <View style={s.group}><Label>어떤 여행을 원하세요?</Label>

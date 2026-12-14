@@ -1,3 +1,4 @@
+import {categoryQuery,type Kind} from './random-model';
 import type {SQLiteDatabase} from 'expo-sqlite';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {pageQuery,pageSize,type Criteria,type Cursor,type PlaceCard} from './discovery-query';
@@ -68,5 +69,11 @@ export async function readDiscoveryPage(query:Criteria,after:Cursor|null){
   const rows=await (await database()).getAllAsync<PlaceCard>(sql,args);
   const items=rows.slice(0,pageSize),last=items.at(-1);
   return {items,next:rows.length>pageSize&&last?{id:last.sortId,rank:last.rank}:null};
+}
+export async function districtPage(id:string,kind:Kind,cursor:Cursor|null){
+  const {sql,args}=categoryQuery(id,kind,cursor?.id??'');
+  const rows=await (await database()).getAllAsync<PlaceCard>(sql,args);
+  const items=rows.slice(0,pageSize);
+  return {items,next:rows.length>pageSize?{id:items[pageSize-1].sortId,rank:0}:null};
 }
 

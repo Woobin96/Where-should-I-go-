@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useLocalSearchParams,useFocusEffect, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { FlatList, Image, Keyboard, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -53,7 +53,7 @@ export default function MapScreen(){
   const [retry,setRetry]=useState(0);
   useEffect(()=>{
     let active=true;
-    const ids=journal.saved.filter(id=>!spotById.has(id));
+    const ids=journal.saved.filter(id=>!spotById.has(id)&&!districtById.has(id));
     if(mode==='찜한 장소'&&ids.length){
       import('../src/discovery-db').then(db=>db.discoveryNames(ids)).then(names=>{
         if(active)setSavedExtras([...names].map(([id,name])=>({id,name,sub:'여행지 탐색',kind:'place'})));
@@ -65,7 +65,7 @@ export default function MapScreen(){
   const district=districtById.get(selectedPlace?.district??(selection?.kind==='district'?selection.id:''));
   const region=district?featuredCourse(district.id):undefined;
   const province=district?.province??(selection?.kind==='province'?selection.id:'');
-  const reviewId=selectedPlace?.id??region?.id;
+  const reviewId=selectedPlace?.id??region?.id??district?.id;
   const reviewType=selectedPlace?'place':'region';
   const available=useMemo(()=>spots.filter(p=>category==='전체'||p.category===category),[category]);
   const visibleDistricts=useMemo(()=>new Set(available.map(p=>p.district)),[available]);
@@ -81,6 +81,10 @@ export default function MapScreen(){
     Keyboard.dismiss();setMode('여행 지도');setQuery('');setNotice('');setSelection({kind,id});setExpanded(false);
     setLookup(null);setDrawerOpen(kind==='province');focus(kind,id);
   }
+  const {districtId}=useLocalSearchParams<{districtId?:string}>();
+  useEffect(()=>{
+    if(districtId&&districtById.has(districtId)){setCategory('전체');pick('district',districtId);}
+  },[districtId]);
   function reset(){
     setSelection(null);setExpanded(false);setDrawerOpen(false);setLookup(null);setQuery('');setNotice('');focus('country');
   }
@@ -110,7 +114,7 @@ export default function MapScreen(){
   }
   function areaSearch(){setArea(camera.current);setLookup('area');setQuery('');setNotice('');}
   const results=useMemo(()=>{
-    if(mode==='찜한 장소')return [...spotRows.filter(row=>journal.saved.includes(row.id)),...savedExtras];
+    if(mode==='찜한 장소')return [...districtRows.filter(row=>journal.saved.includes(row.id)),...spotRows.filter(row=>journal.saved.includes(row.id)),...savedExtras];
     if(!lookup)return [];
     const q=trim(query);
     if(lookup==='area')return spotRows.filter(r=>{const p=spotById.get(r.id)!;return area&&inBounds(p,area)&&(category==='전체'||p.category===category);});

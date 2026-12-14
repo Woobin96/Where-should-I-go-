@@ -12,7 +12,7 @@ const launchDuration = 1500;
 const tabs = [
   {title:'Home',hint:'홈',path:'/',icon:'home'},
   {title:'Map',hint:'지역 지도 둘러보기',path:'/map',icon:'map'},
-  {title:'R',hint:'주사위로 동네 뽑기',path:'/random',icon:'dice'},
+  {title:'R',hint:'랜덤 여행지 뽑기',path:'/random',icon:'shuffle'},
   {title:'List',hint:'전체 후기 목록',path:'/list',icon:'list'},
 ] as const;
 function Navigation() {
@@ -29,7 +29,7 @@ function Navigation() {
           onPress={() => {if (path !== tab.path) router.dismissTo(tab.path);}} style={style.tab}>
           <View style={[style.pill,selected && style.active]}>
             <Icon name={tab.icon} active={selected} size={controls.icon}/>
-            {tab.icon==='dice' && <View style={style.accent}/>}
+            {tab.icon==='shuffle' && <View style={style.accent}/>}
           </View>
           <Text style={[style.label,selected && style.bold]}>{tab.title}</Text>
         </Pressable>;
@@ -58,7 +58,7 @@ function AppShell() {
     return () => {active = false; pulse.stop(); clearTimeout(timer);};
   },[scale]);
   return <View style={style.root}>
-    <StatusBar barStyle={starting || path === '/random' ? 'light-content' : 'dark-content'}/>
+    <StatusBar barStyle={starting ? 'light-content' : 'dark-content'}/>
     <View style={style.root} aria-hidden={starting} importantForAccessibility={starting ? 'no-hide-descendants' : 'auto'}>
     <Stack screenOptions={{headerTintColor:colors.primary,headerStyle:{backgroundColor:colors.paper},headerBackButtonDisplayMode:'minimal'}}>
       <Stack.Screen name="index" options={{title:'Home',headerShown:false}}/>

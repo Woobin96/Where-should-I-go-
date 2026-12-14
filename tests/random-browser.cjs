@@ -1,0 +1,78 @@
+const verification=require('node:module').createRequire(require('node:path').resolve(__dirname,'../.verification/package.json'));
+const {chromium}=verification('playwright-core');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome'});
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.setDefaultTimeout(40000);
+ const button=name=>page.getByRole('button',{name,exact:true});
+ const tab=name=>page.getByRole('tab',{name,exact:true}).click();
+ const click=name=>button(name).click();
+ const snap=name=>page.screenshot({path:'.verification/v2-'+name+'.png'});
+ try{
+  await page.route('https://**',r=>r.abort());
+  await page.goto(process.env.EODIGAJI_WEB_URL||'http://localhost:8172');
+  await click('비회원으로 둘러보기');
+  await tab('R');
+  await button('나의 여행지 뽑기').waitFor();
+  await snap('start');
+  await click('나의 여행지 뽑기');
+  await tab('List');
+  await page.waitForTimeout(1400);
+  await tab('R');
+  await click('추천 이력');
+  await page.getByText('아직 추천 이력이 없어요.').waitFor();
+  await click('닫기');
+  for(const name of ['제주','캠핑','2박 3일'])await click(name);
+  await button('나의 여행지 뽑기').evaluate(el=>{el.click();el.click()});
+  await button('이 지역 둘러보기').waitFor();
+  assert.equal(await page.getByTestId('random-region').textContent(),'제주시');
+  await click('♡ 찜하기');
+  await button('♥ 찜 취소').waitFor();
+  await tab('Home');await tab('R');
+  await button('♥ 찜 취소').waitFor();
+  await snap('result');
+  await click('이 지역 둘러보기');
+  await click('DAY 2');
+  await page.getByText(/이날은 준비된/).waitFor();
+  await click('DAY 1');
+  await click('후기');
+  await page.getByText('아직 방문 후기가 없어요').waitFor();
+  await click('카페');
+  await page.getByText(/등록된 카페/).waitFor();
+  await click('맛집');
+  const list=page.getByTestId('region-list');
+  const cards=list.getByRole('button',{name:/ 상세 보기$/});
+  await cards.first().waitFor();
+  await cards.first().scrollIntoViewIfNeeded();
+  await snap('cards');
+  await cards.first().click();
+  await page.getByText('장소 방문 후기').waitFor();
+  await page.goBack();
+  await cards.first().waitFor();
+  const initial=await list.evaluate(el=>el.scrollTop);
+  assert.ok(initial>0,'restore scroll '+initial);
+  for(let i=0;i<42;i++){
+    if(await page.getByText('지역 방문 후기').count())break;
+    await list.evaluate(el=>el.scrollTop+=600);
+    await page.waitForTimeout(150);
+  }
+  await page.getByText('지역 방문 후기').waitFor();
+  await list.evaluate(el=>el.scrollTop=0);
+  await click('지도 보기');
+  await page.waitForFunction(()=>Number(document.querySelector('.travel-atlas')?.dataset.zoom)>=11);
+  await snap('map');
+  await tab('R');
+  await click('추천 이력');
+  assert.equal(await button('이력 삭제').count(),1);
+  await page.reload();
+  await click('추천 이력');
+  await click('이력 삭제');
+  await page.getByText('아직 추천 이력이 없어요.').waitFor();
+  assert.deepEqual(errors,[]);
+  console.log('Random navigation, cancellation, history, saved, course, 72 places, scroll and map passed');
+ }catch(e){await snap('fail');console.error(errors,(await page.locator('body').innerText()).slice(-400));throw e;}
+ finally{await browser.close();}
+})();

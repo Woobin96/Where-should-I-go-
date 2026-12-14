@@ -22,11 +22,11 @@ export function startExplore(owner:string,theme:Theme){
 }
 export function endExplore(){current=undefined;}
 
-function Skeleton({height}:{height:number}){
+export function Skeleton({height}:{height:number}){
   return <View accessible={false} style={[st.slot,{height}]}><View style={st.card}><View style={st.blankCover}/><View style={st.details}>
     <View style={st.line}/><View style={[st.line,{width:'65%'}]}/><View style={[st.line,{width:'80%'}]}/></View></View></View>;
 }
-const Card=memo(function Card({row,height,saved,press,heart}:{row:PlaceCard;height:number;saved:boolean;press:()=>void;heart:()=>void}){
+export const Card=memo(function Card({row,height,saved,press,heart}:{row:PlaceCard;height:number;saved:boolean;press:()=>void;heart:()=>void}){
   const [broken,setBroken]=useState(false);
   const icon=row.themes.split(' · ').find(t=>t!=='당일치기') as Theme|undefined;
   const source=row.photo==='anmok'?require('../assets/anmok.jpg'):row.photo?{uri:row.photo}:null;
