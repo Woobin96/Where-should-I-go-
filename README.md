@@ -22,7 +22,7 @@ npm run web
 
 ### Android APK 받기
 
-[Android APK 빌드 목록](https://github.com/Woobin96/Where-should-I-go-/actions/workflows/android-apk.yml)에서 성공한 실행을 열고 **Artifacts → eodigaji.apk**를 다운로드합니다. GitHub 로그인 후 받은 APK를 Android 폰에서 열어 설치합니다. 다운로드 보관 기간은 30일입니다. 최신 코드로 다시 만들 때는 **Run workflow → main**을 선택합니다. Expo 템플릿의 테스트 서명으로 빌드하며 앱에 JavaScript가 포함됩니다.
+[최신 Android APK](https://github.com/Woobin96/Where-should-I-go-/releases/latest/download/eodigaji.apk)를 Android 폰에서 열어 설치합니다. GitHub 로그인 없이 받을 수 있습니다. 빌드 8 이하 사용자는 이 링크로 한 번 기존 앱 위에 설치해 주세요. 기기 데이터 보존을 위해 앱을 삭제하거나 저장 공간을 초기화하지 마세요. 설치창에서 서명 충돌이 표시되면 설치를 중단해 주세요.
 
 ### Windows에서 내 iPhone에 설치 (수동 빌드)
 
@@ -111,7 +111,9 @@ npm run web -- --localhost --port 8093
 
 홈에서 로그인하거나 데모 계정으로 시작한 뒤 **내 계정 → 로그아웃 아래 앱 정보**로 이동합니다. Android 설치본은 패키지의 versionName과 versionCode, iOS 설치본은 번들의 버전과 빌드 번호를 오프라인으로 표시합니다. 웹과 Expo Go에는 미리보기임을 표시합니다.
 
-Android 업데이트는 버튼을 눌렀을 때 GitHub Actions의 main 브랜치에서 가장 최근에 성공한 Android APK 워크플로를 조회합니다. 같은 실행의 APK와 패키지에서 읽은 버전 메타데이터가 모두 유효해야 비교하며, versionCode가 더 크면 APK 다운로드를 안내합니다. 아티팩트는 30일 보관되며 다운로드에 GitHub 로그인이 필요할 수 있습니다. 배포 전 Android 빌드 번호는 app.json에서 올립니다.
+빌드 9부터 **내 계정 → 업데이트 확인 → 다운로드 및 업데이트**를 사용합니다. Android가 처음 설치 권한을 요청하면 어디가지?에 ‘이 출처 허용’을 켠 뒤 돌아와 업데이트를 승인합니다. 확인 버튼을 눌렀을 때 공개 GitHub Releases의 최신 Android 빌드 번호를 대조합니다. 다운로드한 APK는 캐시에 저장하고 파일 크기와 SHA-256을 검증한 후 Android 설치 화면으로 전달합니다. 다운로드 중 화면을 닫으면 취소됩니다.
+
+릴리스할 때 app.json의 Android versionCode를 올립니다. main에서 서명 검사와 이전 APK 위에 설치하는 테스트를 통과하면 Android 워크플로가 해당 빌드를 공개합니다. 이전 버전과의 호환을 위해 패키지 ID와 Expo 템플릿의 테스트 서명을 사용합니다. 이 서명은 테스트 배포용입니다.
 
 서비스 이용약관과 개인정보 처리방침의 원문은 docs/service-terms.json과 docs/privacy.json입니다. 오프라인에서는 설치본에 포함된 문서를 읽고, ‘최신 문서 조회’로 main에 공개된 내용을 확인합니다. 오픈소스 목록과 고지문은 설치된 npm 운영 의존성에서 가져옵니다. 의존성 변경 후 `node scripts/build-licenses.cjs`로 갱신합니다.
 
@@ -119,7 +121,12 @@ Android 업데이트는 버튼을 눌렀을 때 GitHub Actions의 main 브랜치
 
 계정 기능 검증에는 `npm run typecheck`, `npm test`, 웹 서버 실행 후 `node tests/account-browser.cjs`를 사용합니다.
 
-**2026-12-14 검증 결과**
+**1.1.1 (9) 검증 결과**
+
+- Android 15 에뮬레이터에서 빌드 8로 데모 로그인, 안목해변 찜, 별점과 후기 작성을 마친 뒤 빌드 9를 `adb install -r`로 설치했습니다. 재실행 후 로그인, 찜, 후기 본문이 모두 유지됐습니다. [검증 기록](https://github.com/Woobin96/Where-should-I-go-/actions/runs/49181123714)
+- 타입 검사, 단위 테스트 21개, 계정 화면 브라우저 테스트가 통과했습니다. 로그인 없이 공개 릴리스 조회, APK 전체 다운로드와 SHA-256 일치를 확인했습니다. 실기기에서 앱 안의 설치 승인 절차와 Supabase 세션 복원은 미검증입니다.
+
+**이전 버전 1.1.0 (8) 검증 결과**
 
 - 타입 검사, 단위 테스트 21개(계정 기능 5개 포함), Chrome 브라우저 테스트 3종이 통과했습니다. 320px에서 자동 로그인, 로그아웃, 제보 내용 변경 시 동의 해제, ZIP 본문과 사진, 약관 재시도, 긴 버전 문자열의 줄바꿈을 확인했습니다.
 - Android 15 에뮬레이터에서 앱의 외부 통신을 차단하고 APK를 실행했습니다. 화면의 `1.1.0 (8)`과 설치 패키지 정보가 일치했고, 앱 강제 종료 후 재실행, 업데이트 실패 후 재시도, 홈 탐색과 오프라인 지도 검사를 통과했습니다. [빌드 및 테스트 기록](https://github.com/Woobin96/Where-should-I-go-/actions/runs/49178289685)
