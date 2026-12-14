@@ -2,11 +2,11 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {AccessibilityInfo,ActivityIndicator,Animated,FlatList,Image,Modal,Platform,Pressable,ScrollView,Share,Text,View} from 'react-native';
 import {useFocusEffect,useLocalSearchParams,useRouter} from 'expo-router';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import {TravelCards} from '../src/travel-cards';
 import Svg from 'react-native-svg';
 import {Shuffle} from '../src/icons';
 import {useTrip} from '../src/trip';
-import {areas,choose,durations,type Options} from '../src/random-model';
+import {areas,durations,type Options} from '../src/random-model';
 import {pool,Summary} from '../src/random-summary';
 import {themes} from '../src/discovery-query';
 import {useMapJournal} from '../src/map-memory';
@@ -32,49 +32,46 @@ export default function RandomScreen(){
 function Draw(){
   const router=useRouter();
   const {roll}=useLocalSearchParams<{roll?:string}>();
-  const {owner,archive,result,options:q,commit,saving,select,reload}=useTrip();
+  const {owner,archive,result,options:q,hand,start,send,commit,saving,select,reload}=useTrip();
   const {journal,toggle}=useMapJournal(owner);
   const scroll=useRef<React.ElementRef<typeof ScrollView>>(null);
   const [history,show]=useState(false);
   const [notice,say]=useState('');
-  const [phase,set]=useState<'idle'|'animating'|'empty'|'error'>('idle');
+  const [problem,setProblem]=useState<'EMPTY'|'ERROR'|null>(null);
   const progress=useRef(new Animated.Value(0)).current;
   const fade=useRef(new Animated.Value(1)).current;
-  const busy=useRef(false),epoch=useRef(0),auto=useRef(false);
-  useFocusEffect(useCallback(()=>{
-    set('idle');
-    return ()=>{epoch.current++;busy.current=false;progress.stopAnimation();fade.stopAnimation();fade.setValue(1);};
-  },[progress,fade]));
+  const auto=useRef(false);
+  const phase=archive===undefined?'LOADING':archive===null?'ERROR':hand?.phase??problem??(result?'RESULT':'IDLE');
   const top=()=>scroll.current?.scrollTo({y:0,animated:false});
-  async function draw(){
-    if(!archive||busy.current||saving)return;
-    busy.current=true;
-    const ticket=++epoch.current;
-    say('');top();progress.setValue(0);set('animating');
-    if(Platform.OS!=='web')void Haptics.selectionAsync().catch(()=>{});
+  function draw(){
+    if(!archive||hand||saving)return;
+    say('');top();
     try{
-      const pick=choose(pool,q,archive);
-      if(!pick){set('empty');return;}
-      const reduced=await AccessibilityInfo.isReduceMotionEnabled().catch(()=>true);
-      if(ticket!==epoch.current)return;
-      const native=Platform.OS!=='web';
-      if(!reduced){
-        await new Promise<void>(done=>Animated.timing(progress,{toValue:1,duration:1060,useNativeDriver:native}).start(()=>done()));
-        if(ticket!==epoch.current)return;
-      }
-      await commit(pick.archive,pick.entry);
-      if(ticket!==epoch.current)return;
-      say(pick.total===1?'이 조건에서 추천할 수 있는 지역은 한 곳이에요.':pick.reset?'모든 후보를 둘러봐서 새로 시작했어요.':'');
-      set('idle');
-      if(!reduced){fade.setValue(0);Animated.timing(fade,{toValue:1,duration:180,useNativeDriver:native}).start();}
-    }catch{if(ticket===epoch.current)set('error');}
-    finally{if(ticket===epoch.current)busy.current=false;}
+      const next=start(pool);
+      setProblem(next===null?'EMPTY':null);
+    }catch{setProblem('ERROR');}
   }
   useEffect(()=>{
-    if(roll==='1'&&archive&&!auto.current&&!saving){auto.current=true;router.setParams({roll:undefined});void draw();}
-  },[archive,roll,saving]);
+    if(roll==='1'&&archive&&!auto.current&&!saving){
+      auto.current=true;router.setParams({roll:undefined});
+      if(!hand)draw();
+    }
+  },[archive,roll,saving,hand]);
+  useFocusEffect(useCallback(()=>{
+    if(!result)return;
+    let live=true;
+    fade.setValue(1);
+    AccessibilityInfo.isReduceMotionEnabled().then(reduce=>{
+      if(!live||reduce)return;
+      fade.setValue(.5);
+      Animated.timing(fade,{toValue:1,duration:170,useNativeDriver:Platform.OS!=='web'}).start();
+    }).catch(()=>{});
+    return ()=>{live=false;fade.stopAnimation();};
+  },[result,fade]));
   function change(patch:Partial<Options>={}){
-    select(null,{...q,...patch});set('idle');say('');
+    if(saving)return;
+    if(hand||result)top();
+    select(null,{...q,...patch});setProblem(null);say('');
   }
   function group<T extends string>(title:string,values:readonly T[],selected:T[],pick:(t:T)=>void){
     return <View style={s.group}><Label>{title}</Label><View style={s.row}>
@@ -90,34 +87,37 @@ function Draw(){
     }catch(e){if((e as Error).name!=='AbortError')say('공유하지 못했어요. 다시 시도해 주세요.');}
   }
   const saved=result&&journal.saved.includes(result.id);
-  const rolling=phase==='animating';
+  const rolling=!!hand&&phase!=='AWAITING_SELECTION';
   return <SafeAreaView style={s.safe} edges={['top','left','right']}>
     <ScrollView ref={scroll} contentContainerStyle={{padding:16,paddingBottom:36}}>
       <View style={s.page}>
         <View style={[s.row,{justifyContent:'space-between',alignItems:'center'}]}><Heading>Random</Heading>
-          {!rolling&&archive&&<Chip label="추천 이력" selected={false} onPress={()=>{say('');show(true);}}/>}</View>
+          {!rolling&&archive?<Chip label="추천 이력" selected={false} onPress={()=>{say('');show(true);}}/>:<View style={{height:48}}/>}</View>
         {!history&&!!notice&&<Text accessibilityLiveRegion="polite" style={s.eyebrow}>{notice}</Text>}
         {archive===undefined?<ActivityIndicator accessibilityLabel="추천 이력 불러오는 중"/>:
         archive===null?<><Copy>이력을 읽지 못했어요.</Copy><Button label="다시 시도" onPress={reload}/></>:
-        rolling?<View style={[s.card,{backgroundColor:colors.primary,paddingVertical:64}]}>
-          <Deck progress={progress}/><Text accessibilityLiveRegion="polite" style={s.buttonText}>{saving?'추천을 저장하고 있어요':'여행 카드를 섞고 있어요'}</Text></View>:
-        phase==='error'?<><Copy>추천을 저장하지 못했어요. 기기 저장 공간을 확인해 주세요.</Copy><Button label="다시 시도" onPress={draw}/><Button quiet label="조건 변경" onPress={()=>change()}/></>:
-        result&&phase!=='empty'?<Animated.View key={result.at} style={[s.card,{opacity:fade}]} accessibilityLiveRegion="polite">
+        phase==='ERROR'?<><Copy>{hand?'선택한 카드를 저장하지 못했어요. 기기 저장 공간을 확인해 주세요.':'카드를 준비하지 못했어요.'}</Copy>
+          <Button label="다시 시도" onPress={()=>hand?send(hand,'retry'):draw()}/>
+          {!hand&&<Button quiet label="여행 조건 변경" onPress={()=>change()}/>}</>:
+        hand?<><TravelCards key={hand.sessionId} hand={hand}/>
+          {!rolling&&<Button quiet label="여행 조건 변경" onPress={()=>change()}/>}</>:
+        result?<Animated.View key={result.at} style={[s.card,{opacity:fade,transform:[{scale:fade.interpolate({inputRange:[.5,1],outputRange:[.94,1]})}]}]} accessibilityLiveRegion="polite">
+          <Label>이번 여행은 여기로!</Label>
           <Summary id={result.id} options={q}/>
           <Button label="이 지역 둘러보기" onPress={()=>router.push({pathname:'/region/[id]',params:{id:result.id,from:'random',duration:q.duration,styles:q.styles.join(',')}})}/>
-          <Button quiet label="다른 여행지 뽑기" onPress={draw}/>
+          <Button quiet label="다른 카드 뽑기" onPress={draw}/>
           <View style={s.row}><Chip label={saved?'♥ 찜 취소':'♡ 찜하기'} selected={!!saved} onPress={()=>{
             if(!isDemo&&owner==='guest')return router.push('/login');
             void toggle('saved',result.id).catch(()=>say('찜을 저장하지 못했어요. 다시 눌러 주세요.'));
           }}/><Chip label="공유하기" selected={false} onPress={()=>share(result.id)}/>
-          <Chip label="조건 변경" selected={false} onPress={()=>change()}/></View>
+          <Chip label="여행 조건 변경" selected={false} onPress={()=>change()}/></View>
         </Animated.View>:<>
           <View style={[s.card,{backgroundColor:colors.primary,alignItems:'center',gap:6,paddingBottom:24}]}>
             <Deck progress={progress}/>
             <Text style={[type.h2,{color:colors.paper,textAlign:'center'}]}>어디든 좋아, 떠나볼까?</Text>
-            <Text style={[type.body,{color:colors.pale,textAlign:'center'}]}>당신의 다음 여행지를 찾아드릴게요.</Text>
+            <Text style={[type.body,{color:colors.pale,textAlign:'center',lineHeight:21}]}>오늘 당신의 여행지는 어떤 카드에 숨어 있을까요?</Text>
           </View>
-          {phase==='empty'&&<Copy>맞는 여행지가 없어요. 지역을 전국으로 넓히거나 기간과 스타일을 해제해 보세요.</Copy>}
+          {phase==='EMPTY'&&<Copy>맞는 여행지가 없어요. 지역을 전국으로 넓히거나 기간과 스타일을 해제해 보세요.</Copy>}
           {group('여행 지역',Object.keys(areas) as Options['area'][],[q.area],area=>change({area}))}
           {group('여행 기간',durations,[q.duration],duration=>change({duration}))}
           {group('여행 스타일 · 복수 선택',['상관없음',...themes] as const,q.styles.length?q.styles:['상관없음'],t=>change({styles:t==='상관없음'?[]:q.styles.includes(t)?q.styles.filter(x=>x!==t):[...q.styles,t]}))}
@@ -125,16 +125,16 @@ function Draw(){
         </>}
       </View>
     </ScrollView>
-    {archive&&!rolling&&phase!=='error'&&(!result||phase==='empty')&&<View style={{padding:16,paddingTop:8}}>
-      <Pressable accessibilityRole="button" accessibilityLabel="나의 여행지 뽑기" onPress={draw} style={({pressed})=>[s.button,s.row,pressed&&s.dim]}>
-        <Svg width={22} height={22} viewBox="0 0 24 24"><Shuffle color={colors.paper}/></Svg><Text style={s.buttonText}>나의 여행지 뽑기</Text>
+    {archive&&!hand&&phase!=='ERROR'&&!result&&<View style={{padding:16,paddingTop:8}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="여행 카드 섞기" onPress={draw} style={({pressed})=>[s.button,s.row,pressed&&s.dim]}>
+        <Svg width={22} height={22} viewBox="0 0 24 24"><Shuffle color={colors.paper}/></Svg><Text style={s.buttonText}>여행 카드 섞기</Text>
       </Pressable></View>}
     {history&&archive&&<Modal visible onRequestClose={()=>show(false)}><SafeAreaView style={[s.safe,{padding:16,gap:16}]}>
       <View style={[s.row,{justifyContent:'space-between'}]}><Heading>추천 이력</Heading><Button quiet label="닫기" onPress={()=>show(false)}/></View>
       {!!notice&&<Copy>{notice}</Copy>}
       <FlatList data={archive.history} keyExtractor={v=>String(v.at)} ListEmptyComponent={<Copy>아직 추천 이력이 없어요.</Copy>}
         renderItem={({item:v})=><View style={[s.card,{marginBottom:12}]}>
-          <Pressable accessibilityRole="button" disabled={saving} onPress={()=>{select(v);say('');show(false);set('idle');top();}}>
+          <Pressable accessibilityRole="button" disabled={saving} onPress={()=>{select(v);say('');show(false);setProblem(null);top();}}>
             <Label>{v.id.replace('-',' ')} ›</Label><Copy>{new Date(v.at).toLocaleString('ko-KR')}</Copy>
             <Text style={s.eyebrow}>{[v.options.area,v.options.duration,...v.options.styles].join(' · ')}</Text>
           </Pressable>

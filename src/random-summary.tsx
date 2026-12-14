@@ -9,7 +9,7 @@ import {colors,Copy,Landscape,s} from './ui';
 import type {Candidate,Options} from './random-model';
 
 export const pool=data as Candidate[];
-export function Summary({id,options}:{id:string;options:Options}){
+export function Summary({id,options,compact=false}:{id:string;options:Options;compact?:boolean}){
   const c=districtById.get(id)!;
   const item=pool.find(x=>x.id===id)!;
   const [broken,fail]=useState(false);
@@ -19,12 +19,21 @@ export function Summary({id,options}:{id:string;options:Options}){
   const tags=[...new Set([...options.styles.filter(t=>item.tags.includes(t)),...item.tags])].filter(t=>t!=='당일치기');
   const tag=tags[0]??item.tags[0];
   const duration=options.duration==='상관없음'?(item.tags.includes('당일치기')?'당일치기':'1박 2일'):options.duration;
-  return <View style={s.group}>
-    <View style={{borderRadius:16,overflow:'hidden',height:188,backgroundColor:colors.sea}}>
-      <View style={{transform:[{scale:1.48}],marginTop:28}}><Landscape palette={[colors.sea,colors.visited,colors.primary]} coast={tags.includes('바다')}/></View>
+  const picture=
+    <View style={{borderRadius:16,overflow:'hidden',height:compact?82:188,backgroundColor:colors.sea}}>
+      <View style={{transform:[{scale:1.48}],marginTop:compact?-28:28}}><Landscape palette={[colors.sea,colors.visited,colors.primary]} coast={tags.includes('바다')}/></View>
       {source&&!broken&&<Image source={source} recyclingKey={id} accessibilityLabel={c.name+' 여행 사진'} cachePolicy="memory-disk"
-        style={{position:'absolute',width:'100%',height:188,opacity:loaded?1:0}} contentFit="cover" onLoad={()=>ready(true)} onError={()=>fail(true)}/>}
-    </View>
+        style={{position:'absolute',width:'100%',height:compact?82:188,opacity:loaded?1:0}} contentFit="cover" onLoad={()=>ready(true)} onError={()=>fail(true)}/>}
+    </View>;
+  if(compact)return <View style={{gap:3}}>
+    {picture}
+    <Text numberOfLines={1} style={[s.eyebrow,{fontSize:11}]}>{provinceLabels[c.province]}</Text>
+    <Text numberOfLines={1} style={s.label}>{c.name}</Text>
+    <Text numberOfLines={1} style={[s.eyebrow,{fontSize:11}]}>{names[id as keyof typeof names]}</Text>
+    <Text numberOfLines={1} style={{fontSize:11,color:colors.muted}}>{tags.slice(0,2).map(t=>'#'+t).join(' ')}</Text>
+  </View>;
+  return <View style={s.group}>
+    {picture}
     {credit&&loaded&&!broken&&<View style={s.row}>{[[credit.author,credit.url],[credit.license,credit.licenseUrl]].map(([title,url])=>
       <Pressable key={url} accessibilityRole="link" style={{minHeight:48,justifyContent:'center',maxWidth:'100%'}} onPress={()=>Linking.openURL(url).catch(()=>fail(true))}><Text style={s.eyebrow}>{title} ↗</Text></Pressable>)}</View>}
     <Text style={s.eyebrow}>{provinceLabels[c.province]}　·　{names[id as keyof typeof names]}</Text>

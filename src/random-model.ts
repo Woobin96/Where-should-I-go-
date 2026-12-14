@@ -17,23 +17,52 @@ export function matches(item:Candidate,q:Options){
     (days!==1 || item.tags.includes('당일치기')) && item.count>=days*3 &&
     (!q.styles.length || q.styles.some(t=>item.tags.includes(t)));
 }
-export function choose(pool:Candidate[],options:Options,archive:Archive,random=Math.random){
-  const candidates=pool.filter(item=>matches(item,options));
+export type TravelCard={cardId:string;regionId:string;photo:string|null};
+export type Hand={
+  sessionId:number;options:Options;cards:TravelCard[];key:string;total:number;reset:boolean;
+  phase:'SHUFFLING'|'AWAITING_SELECTION'|'SELECTING'|'REVEALING'|'ERROR';
+  selected?:TravelCard;
+};
+export function deal(pool:Candidate[],options:Options,archive:Archive,sessionId:number,random=Math.random):Hand|null{
+  const candidates=[...new Map(pool.filter(item=>matches(item,options)).map(item=>[item.id,item])).values()];
   if(!candidates.length)return null;
   const key=JSON.stringify([options.area,options.duration,[...options.styles].sort()]);
-  let seen=archive.seen[key]??[];
-  let remaining=candidates.filter(c=>!seen.includes(c.id));
+  const seen=new Set(archive.seen[key]);
+  let remaining=candidates.filter(c=>!seen.has(c.id));
   const reset=!remaining.length;
-  if(reset){
-    remaining=candidates.length>1?candidates.filter(c=>c.id!==seen.at(-1)):candidates;
-    seen=[];
+  if(reset)remaining=candidates;
+  const cards:TravelCard[]=[];
+  while(cards.length<5&&remaining.length){
+    const weights=remaining.map(item=>1+options.styles.filter(t=>item.tags.includes(t)).length);
+    let n=random()*weights.reduce((sum,w)=>sum+w,0);
+    const index=remaining.findIndex((_,i)=>(n-=weights[i])<0);
+    const [item]=remaining.splice(index,1);
+    cards.push({cardId:sessionId+'-'+cards.length,regionId:item.id,photo:item.photo});
   }
-  const weights=remaining.map(item=>1+options.styles.filter(t=>item.tags.includes(t)).length);
-  let n=random()*weights.reduce((sum,w)=>sum+w,0);
-  const item=remaining.find((_,i)=>(n-=weights[i])<0)??remaining[0];
-  const entry={id:item.id,photo:item.photo,at:Date.now(),options};
-  return {entry,reset,total:candidates.length,archive:{
-    seen:{...archive.seen,[key]:[...seen,item.id]},history:[entry,...archive.history],
+  return {sessionId,options,key,cards,total:candidates.length,reset,phase:'SHUFFLING'};
+}
+
+export type Action='spread'|'pick'|'flip'|'fail'|'retry';
+export function advance(hand:Hand,sessionId:number,action:Action,cardId?:string):Hand{
+  if(sessionId!==hand.sessionId)return hand;
+  if(action==='spread'&&hand.phase==='SHUFFLING')return {...hand,phase:'AWAITING_SELECTION'};
+  if(action==='pick'&&hand.phase==='AWAITING_SELECTION'){
+    const selected=hand.cards.find(c=>c.cardId===cardId);
+    if(selected)return {...hand,selected,phase:'SELECTING'};
+  }
+  if(action==='flip'&&hand.phase==='SELECTING')return {...hand,phase:'REVEALING'};
+  if(action==='fail'&&hand.phase==='REVEALING')return {...hand,phase:'ERROR'};
+  if(action==='retry'&&hand.phase==='ERROR')return {...hand,phase:'REVEALING'};
+  return hand;
+}
+
+export function reveal(hand:Hand,archive:Archive){
+  if(hand.phase!=='REVEALING'||!hand.selected)throw Error('아직 공개할 수 없는 카드입니다.');
+  const {selected,key,options,reset,total}=hand;
+  const entry={id:selected.regionId,photo:selected.photo,at:Date.now(),options};
+  const seen=reset?[]:archive.seen[key]??[];
+  return {entry,total,reset,archive:{
+    seen:{...archive.seen,[key]:[...seen,entry.id]},history:[entry,...archive.history],
   }};
 }
 

@@ -53,10 +53,10 @@ const assert = require('node:assert/strict');
     await visible(heading('강릉'));
     await tab('Home').click();
     await button('랜덤 여행지 뽑기').click();
-    await visible(button('이 지역 둘러보기'));
     const seen = new Set();
     for (let i = 0; i < 5; i++) {
-      if(i>0)await button('다른 여행지 뽑기').click();
+      if(i>0)await button('다른 카드 뽑기').click();
+      await button('여행 카드 '+(i+1)+'번').click();
       await visible(button('이 지역 둘러보기'));
       seen.add(await page.getByTestId('random-region').textContent());
     }
